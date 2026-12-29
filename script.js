@@ -69,6 +69,9 @@ const closeAccountBtn = document.getElementById("close-account-btn");
 const accountAvatarLabel = document.getElementById("account-avatar-label");
 const accountNickLabel = document.getElementById("account-nick-label");
 const accountEmailLabel = document.getElementById("account-email-label");
+const avatarInputEl = document.getElementById("avatar-input");
+const avatarBtn = document.getElementById("avatar-btn");
+const removeAvatarBtn = document.getElementById("remove-avatar-btn");
 const bioForm = document.getElementById("bio-form");
 const bioInput = document.getElementById("bio-input");
 const saveBioBtn = document.getElementById("save-bio-btn");
@@ -94,6 +97,7 @@ const ROOMS = Object.values(ROOM_MAP);
 const COOLDOWN_MS = 2000;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_IMAGE_CHARS = 350000;
+const MAX_AVATAR_CHARS = 160000;
 const ADMIN_UIDS = new Set(["ВАШ_FIREBASE_UID"]);
 
 let currentRoom = "general";
@@ -104,6 +108,7 @@ let lastSentAt = 0;
 let lastSentText = "";
 let cleanupDoneForUid = "";
 const profileCache = new Map();
+const avatarListeners = new Map();
 
 function applyTheme(theme) {
   const next = theme === "light" ? "light" : "amoled";
@@ -123,6 +128,55 @@ function emailToNick(email) {
 function initialFromNick(nick) {
   const clean = (nick || "U").trim();
   return (clean[0] || "U").toUpperCase();
+}
+
+function isSafeAvatar(value) {
+  return typeof value === "string" && value.startsWith("data:image/") && value.length <= MAX_AVATAR_CHARS;
+}
+
+function setAvatarElement(el, avatarData, nick) {
+  el.innerHTML = "";
+  if (isSafeAvatar(avatarData)) {
+    const img = document.createElement("img");
+    img.src = avatarData;
+    img.alt = nick || "Аватар";
+    el.appendChild(img);
+  } else {
+    el.textContent = initialFromNick(nick);
+  }
+}
+
+function registerAvatarElement(uid, nick, el) {
+  if (!uid) return;
+  let set = avatarListeners.get(uid);
+  if (!set) {
+    set = new Set();
+    avatarListeners.set(uid, set);
+  }
+  set.add({ el, nick });
+
+  const cached = profileCache.get(uid);
+  if (cached) {
+    setAvatarElement(el, cached.avatar, cached.nick || nick);
+    return;
+  }
+
+  get(ref(db, `users/${uid}`))
+    .then((snap) => {
+      if (!snap.exists()) return;
+      const data = snap.val();
+      profileCache.set(uid, data);
+      refreshAvatarsForUid(uid, data.avatar, data.nick || nick);
+    })
+    .catch(() => {});
+}
+
+function refreshAvatarsForUid(uid, avatarData, nick) {
+  const set = avatarListeners.get(uid);
+  if (!set) return;
+  set.forEach((entry) => {
+    setAvatarElement(entry.el, avatarData, nick || entry.nick);
+  });
 }
 
 function showChatNotice(text) {
@@ -145,7 +199,7 @@ function isSafeMediaUrl(value) {
 async function openProfile(uid, fallbackNick) {
   if (!uid) return;
   const startNick = fallbackNick || "user";
-  profileAvatarLabel.textContent = initialFromNick(startNick);
+  setAvatarElement(profileAvatarLabel, "", startNick);
   profileNickLabel.textContent = startNick;
   profileBioLabel.textContent = "Загрузка...";
   profileJoinedLabel.textContent = "";
@@ -165,7 +219,7 @@ async function openProfile(uid, fallbackNick) {
   }
 
   const resolvedNick = (profile && profile.nick) || startNick;
-  profileAvatarLabel.textContent = initialFromNick(resolvedNick);
+  setAvatarElement(profileAvatarLabel, profile && profile.avatar, resolvedNick);
   profileNickLabel.textContent = resolvedNick;
   profileBioLabel.textContent = (profile && profile.bio && profile.bio.trim()) || "Описание не указано.";
   if (profile && profile.createdAt) {
@@ -197,6 +251,7 @@ function renderMessage(data) {
   avatar.textContent = initialFromNick(data.user);
   avatar.title = `Профиль ${data.user || "user"}`;
   avatar.addEventListener("click", () => openProfile(data.uid, data.user));
+  registerAvatarElement(data.uid, data.user, avatar);
 
   const userBtn = document.createElement("button");
   userBtn.type = "button";
@@ -246,6 +301,7 @@ function subscribeRoom(room) {
   }
   currentRoom = room;
   messagesEl.innerHTML = "";
+  avatarListeners.clear();
 
   const roomRef = ref(db, `messages/${room}`);
   currentQuery = query(roomRef, limitToLast(100));
@@ -253,6 +309,32 @@ function subscribeRoom(room) {
   onChildAdded(currentQuery, (snapshot) => {
     renderMessage(snapshot.val());
   });
+}
+
+async function compressAvatar(file) {
+  const bitmap = await createImageBitmap(file);
+  const size = 160;
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sx = Math.round((bitmap.width - side) / 2);
+  const sy = Math.round((bitmap.height - side) / 2);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
+  bitmap.close();
+
+  let quality = 0.78;
+  let dataUrl = canvas.toDataURL("image/jpeg", quality);
+  while (dataUrl.length > MAX_AVATAR_CHARS && quality > 0.35) {
+    quality -= 0.1;
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+  }
+  if (dataUrl.length > MAX_AVATAR_CHARS) {
+    throw new Error("Аватар слишком тяжёлый даже после сжатия");
+  }
+  return dataUrl;
 }
 
 async function compressPhoto(file) {
@@ -442,6 +524,7 @@ accountBtn.addEventListener("click", async () => {
       const data = snap.val();
       profileCache.set(auth.currentUser.uid, data);
       bioInput.value = data.bio || "";
+      setAvatarElement(accountAvatarLabel, data.avatar, data.nick || lockedNick);
     }
   } catch (err) {
     authErrorEl.textContent = err.message || "Не удалось загрузить профиль";
@@ -455,6 +538,63 @@ closeAccountBtn.addEventListener("click", () => {
 
 accountModal.addEventListener("click", (e) => {
   if (e.target === accountModal) accountModal.hidden = true;
+});
+
+avatarBtn.addEventListener("click", () => {
+  if (!auth.currentUser) return;
+  avatarInputEl.click();
+});
+
+avatarInputEl.addEventListener("change", async () => {
+  const file = avatarInputEl.files && avatarInputEl.files[0];
+  avatarInputEl.value = "";
+  if (!file || !auth.currentUser) return;
+
+  authErrorEl.hidden = true;
+  bioStatusEl.hidden = true;
+
+  try {
+    const avatar = await compressAvatar(file);
+    await update(ref(db, `users/${auth.currentUser.uid}`), {
+      avatar,
+      lastLogin: Date.now()
+    });
+    const cached = profileCache.get(auth.currentUser.uid) || {};
+    const updated = { ...cached, avatar };
+    profileCache.set(auth.currentUser.uid, updated);
+    setAvatarElement(accountAvatarLabel, avatar, lockedNick);
+    refreshAvatarsForUid(auth.currentUser.uid, avatar, lockedNick);
+    bioStatusEl.textContent = "Аватар обновлён";
+    bioStatusEl.classList.add("is-ok");
+    bioStatusEl.hidden = false;
+  } catch (err) {
+    authErrorEl.textContent = err.message || "Не удалось обновить аватар";
+    authErrorEl.hidden = false;
+  }
+});
+
+removeAvatarBtn.addEventListener("click", async () => {
+  if (!auth.currentUser) return;
+  authErrorEl.hidden = true;
+  bioStatusEl.hidden = true;
+
+  try {
+    await update(ref(db, `users/${auth.currentUser.uid}`), {
+      avatar: "",
+      lastLogin: Date.now()
+    });
+    const cached = profileCache.get(auth.currentUser.uid) || {};
+    const updated = { ...cached, avatar: "" };
+    profileCache.set(auth.currentUser.uid, updated);
+    setAvatarElement(accountAvatarLabel, "", lockedNick);
+    refreshAvatarsForUid(auth.currentUser.uid, "", lockedNick);
+    bioStatusEl.textContent = "Аватар удалён";
+    bioStatusEl.classList.add("is-ok");
+    bioStatusEl.hidden = false;
+  } catch (err) {
+    authErrorEl.textContent = err.message || "Не удалось убрать аватар";
+    authErrorEl.hidden = false;
+  }
 });
 
 openMyProfileBtn.addEventListener("click", () => {
@@ -555,9 +695,14 @@ onAuthStateChanged(auth, async (user) => {
       if (typeof existing.bio !== "string") {
         patch.bio = "";
       }
+      if (typeof existing.avatar !== "string") {
+        patch.avatar = "";
+      }
       await update(userRef, patch);
-      bioInput.value = existing.bio || "";
-      profileCache.set(user.uid, { ...existing, ...patch });
+      const merged = { ...existing, ...patch };
+      bioInput.value = merged.bio || "";
+      profileCache.set(user.uid, merged);
+      setAvatarElement(accountAvatarLabel, merged.avatar, lockedNick);
     } else {
       lockedNick = emailToNick(user.email);
       const createdAt = Date.now();
@@ -565,6 +710,7 @@ onAuthStateChanged(auth, async (user) => {
         email: user.email || "",
         nick: lockedNick,
         bio: "",
+        avatar: "",
         provider: "google.com",
         createdAt,
         lastLogin: createdAt
@@ -572,9 +718,9 @@ onAuthStateChanged(auth, async (user) => {
       await update(userRef, profileData);
       bioInput.value = "";
       profileCache.set(user.uid, profileData);
+      setAvatarElement(accountAvatarLabel, "", lockedNick);
     }
 
-    accountAvatarLabel.textContent = initialFromNick(lockedNick);
     accountNickLabel.textContent = lockedNick;
     accountEmailLabel.textContent = user.email || "";
     authStatusEl.textContent = lockedNick;
@@ -586,6 +732,7 @@ onAuthStateChanged(auth, async (user) => {
     lockedNick = "";
     cleanupDoneForUid = "";
     profileCache.clear();
+    avatarListeners.clear();
     if (currentQuery) {
       off(currentQuery);
       currentQuery = null;
