@@ -32,7 +32,10 @@
       <div id="messages" class="messages-area"></div>
 
       <form id="chat-form" class="chat-form">
-        <input type="text" id="message-input" placeholder="Сообщение..." maxlength="500" autocomplete="off" required>
+        <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+        <button type="button" class="btn-ghost" id="photo-btn" title="Отправить фото">Фото</button>
+        <button type="button" class="btn-ghost" id="gif-btn" title="Отправить GIF">GIF</button>
+        <input type="text" id="message-input" placeholder="Сообщение..." maxlength="500" autocomplete="off">
         <button type="submit" class="btn-primary">Отправить</button>
       </form>
     </main>
@@ -54,6 +57,23 @@
         </button>
       </nav>
     </aside>
+  </div>
+
+  <div class="modal-backdrop" id="gif-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gif-title">
+      <div class="modal-header">
+        <h2 id="gif-title">Отправить GIF</h2>
+        <button type="button" class="btn-ghost" id="close-gif-btn">Закрыть</button>
+      </div>
+
+      <form id="gif-form" class="auth-form">
+        <div class="setting-row">
+          <label for="gif-url-input">Прямая ссылка на GIF / WebP</label>
+          <input type="url" id="gif-url-input" class="input" placeholder="https://media.giphy.com/..." required>
+        </div>
+        <button type="submit" class="btn-primary">Отправить GIF</button>
+      </form>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="settings-modal" hidden>
