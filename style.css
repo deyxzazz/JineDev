@@ -14,6 +14,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body {
@@ -29,11 +30,12 @@ html, body {
   inset: 0;
   pointer-events: none;
   background-image:
-    radial-gradient(circle at 20% -10%, rgba(245, 158, 11, 0.14), transparent 45%),
-    radial-gradient(circle at 85% 20%, rgba(45, 212, 191, 0.10), transparent 40%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    radial-gradient(circle at 20% -10%, rgba(245, 158, 11, 0.12), transparent 45%),
+    radial-gradient(circle at 85% 20%, rgba(45, 212, 191, 0.08), transparent 40%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  transform: translateZ(0);
 }
 
 .app-shell {
@@ -43,6 +45,7 @@ html, body {
   grid-template-columns: 1fr 290px;
   gap: 12px;
   height: 100vh;
+  height: 100dvh;
   max-width: 1280px;
   margin: 0 auto;
   padding: 12px;
@@ -53,11 +56,10 @@ html, body {
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: rgba(18, 18, 22, 0.92);
+  background: rgba(18, 18, 22, 0.96);
   border: 1px solid var(--border);
   border-radius: 20px;
   overflow: hidden;
-  backdrop-filter: blur(10px);
 }
 
 .chat-header {
@@ -66,7 +68,7 @@ html, body {
   justify-content: space-between;
   padding: 14px 18px;
   border-bottom: 1px solid var(--border);
-  background: rgba(18, 18, 22, 0.95);
+  background: var(--panel);
   flex-shrink: 0;
 }
 
@@ -101,6 +103,9 @@ html, body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  contain: strict;
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -174,13 +179,14 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 10px 16px;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 #message-input {
   flex: 1;
+  min-width: 0;
 }
 
 .pill-input:focus,
@@ -197,6 +203,7 @@ html, body {
   color: var(--bg);
   background: linear-gradient(90deg, var(--sun), var(--coral));
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .send-btn:hover {
@@ -207,12 +214,11 @@ html, body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: rgba(18, 18, 22, 0.92);
+  background: rgba(18, 18, 22, 0.96);
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: 16px 14px;
   gap: 14px;
-  backdrop-filter: blur(10px);
 }
 
 .sidebar-top {
@@ -311,20 +317,101 @@ html, body {
   .app-shell {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
+    gap: 8px;
+    padding: 8px;
   }
 
   .sidebar {
     order: -1;
     height: auto;
+    padding: 10px 12px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+
+  .sidebar-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    gap: 10px;
+  }
+
+  .brand-title {
+    font-size: 0.95rem;
+    letter-spacing: 0.14em;
+    flex-shrink: 0;
+  }
+
+  .pill-input {
+    max-width: 170px;
+    padding: 8px 12px;
+    font-size: 16px;
+  }
+
+  .sidebar-label {
+    display: none;
   }
 
   .channels {
     flex-direction: row;
     overflow-x: auto;
+    padding-bottom: 2px;
+    gap: 8px;
+  }
+
+  .channels::-webkit-scrollbar {
+    display: none;
   }
 
   .chip {
     width: auto;
     flex-shrink: 0;
+    padding: 7px 12px;
+    gap: 8px;
+    border-radius: 999px;
+    border-color: var(--border);
+  }
+
+  .chip-avatar {
+    width: 26px;
+    height: 26px;
+    font-size: 0.8rem;
+  }
+
+  .chip-desc {
+    display: none;
+  }
+
+  .chat-panel {
+    border-radius: 16px;
+  }
+
+  .chat-header {
+    padding: 10px 14px;
+  }
+
+  .messages-area {
+    padding: 12px;
+  }
+
+  .message {
+    max-width: 86%;
+    padding: 8px 12px;
+  }
+
+  .chat-form {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  #message-input {
+    padding: 10px 14px;
+    font-size: 16px;
+  }
+
+  .send-btn {
+    padding: 0 16px;
+    font-size: 0.9rem;
   }
 }
