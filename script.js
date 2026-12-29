@@ -1,17 +1,16 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  updateProfile,
+  GoogleAuthProvider,
+  signInWithPopup,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getDatabase,
   ref,
+  get,
   push,
-  set,
   update,
   query,
   limitToLast,
@@ -32,13 +31,18 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
 const db = getDatabase(app);
 
 const root = document.documentElement;
+const authGate = document.getElementById("auth-gate");
+const appShell = document.getElementById("app-shell");
+const googleLoginBtn = document.getElementById("google-login-btn");
+const gateErrorEl = document.getElementById("gate-error");
+
 const messagesEl = document.getElementById("messages");
 const formEl = document.getElementById("chat-form");
 const msgInputEl = document.getElementById("message-input");
-const userInputEl = document.getElementById("username-input");
 const roomTitleEl = document.getElementById("active-room-title");
 const authStatusEl = document.getElementById("auth-status");
 const chips = Array.from(document.querySelectorAll(".chip"));
@@ -51,17 +55,8 @@ const themeBtns = Array.from(document.querySelectorAll("[data-theme-value]"));
 const accountModal = document.getElementById("account-modal");
 const accountBtn = document.getElementById("account-btn");
 const closeAccountBtn = document.getElementById("close-account-btn");
-const signedOutBox = document.getElementById("account-signed-out");
-const signedInBox = document.getElementById("account-signed-in");
+const accountNickLabel = document.getElementById("account-nick-label");
 const accountEmailLabel = document.getElementById("account-email-label");
-const modeLoginBtn = document.getElementById("mode-login-btn");
-const modeRegisterBtn = document.getElementById("mode-register-btn");
-const authForm = document.getElementById("auth-form");
-const authEmailEl = document.getElementById("auth-email");
-const authPasswordEl = document.getElementById("auth-password");
-const authNickRow = document.getElementById("auth-nick-row");
-const authNickEl = document.getElementById("auth-nick");
-const authSubmitBtn = document.getElementById("auth-submit-btn");
 const logoutBtn = document.getElementById("logout-btn");
 const authErrorEl = document.getElementById("auth-error");
 
@@ -71,10 +66,14 @@ const ROOM_MAP = {
   "# off-topic": "off-topic"
 };
 
+const COOLDOWN_MS = 2000;
+
 let currentRoom = "general";
 let currentQuery = null;
 let isReady = false;
-let isRegisterMode = false;
+let lockedNick = "";
+let lastSentAt = 0;
+let lastSentText = "";
 
 function applyTheme(theme) {
   const next = theme === "light" ? "light" : "amoled";
@@ -85,35 +84,16 @@ function applyTheme(theme) {
   });
 }
 
-function setAuthMode(register) {
-  isRegisterMode = register;
-  modeLoginBtn.classList.toggle("is-active", !register);
-  modeRegisterBtn.classList.toggle("is-active", register);
-  authNickRow.hidden = !register;
-  authSubmitBtn.textContent = register ? "Создать аккаунт" : "Войти";
-  authErrorEl.hidden = true;
-  authErrorEl.textContent = "";
+function emailToNick(email) {
+  if (!email) return "user";
+  const raw = email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "");
+  return (raw || "user").slice(0, 30);
 }
 
-function showAuthError(message) {
-  authErrorEl.textContent = message;
-  authErrorEl.hidden = false;
-}
-
-function getNick() {
-  const user = auth.currentUser;
-  const saved = userInputEl.value.trim();
-  if (saved) return saved;
-  if (user && user.displayName) return user.displayName;
-  if (user && user.email) return user.email.split("@")[0];
-  return "User";
-}
-
-function setChatEnabled(enabled) {
-  msgInputEl.disabled = !enabled;
-  const sendBtn = formEl.querySelector("button[type='submit']");
-  if (sendBtn) sendBtn.disabled = !enabled;
-  msgInputEl.placeholder = enabled ? "Сообщение..." : "Войди в аккаунт, чтобы писать...";
+function showChatNotice(text) {
+  msgInputEl.setCustomValidity(text);
+  msgInputEl.reportValidity();
+  setTimeout(() => msgInputEl.setCustomValidity(""), 1500);
 }
 
 function renderMessage(data) {
@@ -128,7 +108,7 @@ function renderMessage(data) {
 
   const userSpan = document.createElement("span");
   userSpan.className = "message-user";
-  userSpan.textContent = data.user || "User";
+  userSpan.textContent = data.user || "user";
 
   const timeSpan = document.createElement("span");
   if (data.time) {
@@ -168,8 +148,16 @@ function subscribeRoom(room) {
 }
 
 applyTheme(localStorage.getItem("jinedev_theme") || "amoled");
-userInputEl.value = localStorage.getItem("jinedev_nick") || "";
-setChatEnabled(false);
+
+googleLoginBtn.addEventListener("click", async () => {
+  gateErrorEl.hidden = true;
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    gateErrorEl.textContent = err.message || "Ошибка входа через Google";
+    gateErrorEl.hidden = false;
+  }
+});
 
 settingsBtn.addEventListener("click", () => {
   settingsModal.hidden = false;
@@ -193,75 +181,20 @@ accountBtn.addEventListener("click", () => {
 });
 
 closeAccountBtn.addEventListener("click", () => {
-  if (auth.currentUser) accountModal.hidden = true;
+  accountModal.hidden = true;
 });
 
 accountModal.addEventListener("click", (e) => {
-  if (e.target === accountModal && auth.currentUser) accountModal.hidden = true;
-});
-
-modeLoginBtn.addEventListener("click", () => setAuthMode(false));
-modeRegisterBtn.addEventListener("click", () => setAuthMode(true));
-
-userInputEl.addEventListener("input", async () => {
-  const nick = userInputEl.value.trim();
-  localStorage.setItem("jinedev_nick", nick);
-  if (auth.currentUser && nick) {
-    try {
-      await updateProfile(auth.currentUser, { displayName: nick });
-      await update(ref(db, `users/${auth.currentUser.uid}`), {
-        nick,
-        lastLogin: Date.now()
-      });
-    } catch (err) {
-      console.error("Ошибка обновления ника:", err);
-    }
-  }
-});
-
-authForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  authErrorEl.hidden = true;
-
-  const email = authEmailEl.value.trim();
-  const password = authPasswordEl.value;
-  const nick = authNickEl.value.trim();
-
-  try {
-    if (isRegisterMode) {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      const finalNick = nick || email.split("@")[0];
-      await updateProfile(cred.user, { displayName: finalNick });
-      await set(ref(db, `users/${cred.user.uid}`), {
-        email: cred.user.email || email,
-        nick: finalNick,
-        createdAt: Date.now(),
-        lastLogin: Date.now()
-      });
-      userInputEl.value = finalNick;
-      localStorage.setItem("jinedev_nick", finalNick);
-    } else {
-      const cred = await signInWithEmailAndPassword(auth, email, password);
-      const finalNick = cred.user.displayName || email.split("@")[0];
-      await update(ref(db, `users/${cred.user.uid}`), {
-        email: cred.user.email || email,
-        nick: finalNick,
-        createdAt: Number(cred.user.metadata.creationTime ? Date.parse(cred.user.metadata.creationTime) : Date.now()),
-        lastLogin: Date.now()
-      });
-    }
-    authForm.reset();
-    accountModal.hidden = true;
-  } catch (err) {
-    showAuthError(err.message || "Ошибка авторизации");
-  }
+  if (e.target === accountModal) accountModal.hidden = true;
 });
 
 logoutBtn.addEventListener("click", async () => {
   try {
     await signOut(auth);
+    accountModal.hidden = true;
   } catch (err) {
-    showAuthError(err.message || "Ошибка выхода");
+    authErrorEl.textContent = err.message || "Ошибка выхода";
+    authErrorEl.hidden = false;
   }
 });
 
@@ -278,55 +211,85 @@ chips.forEach((chip) => {
 
 formEl.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!isReady || !auth.currentUser) {
-    accountModal.hidden = false;
+  if (!isReady || !auth.currentUser || !lockedNick) return;
+
+  const text = msgInputEl.value.trim().replace(/\s+/g, " ");
+  if (text.length < 2) {
+    showChatNotice("Слишком короткое сообщение");
     return;
   }
 
-  const text = msgInputEl.value.trim();
-  if (!text) return;
+  const now = Date.now();
+  if (now - lastSentAt < COOLDOWN_MS) {
+    showChatNotice("Подожди пару секунд перед отправкой");
+    return;
+  }
+
+  if (text.toLowerCase() === lastSentText) {
+    showChatNotice("Не отправляй одинаковые сообщения подряд");
+    return;
+  }
 
   msgInputEl.value = "";
+  lastSentAt = now;
+  lastSentText = text.toLowerCase();
+
   const roomRef = ref(db, `messages/${currentRoom}`);
 
   try {
     await push(roomRef, {
       uid: auth.currentUser.uid,
-      user: getNick(),
+      user: lockedNick,
       text,
-      time: Date.now()
+      time: now
     });
   } catch (err) {
     console.error("Ошибка отправки:", err);
   }
 });
 
-onAuthStateChanged(auth, (user) => {
-  if (user && !user.isAnonymous) {
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
     isReady = true;
-    setChatEnabled(true);
-    signedOutBox.hidden = true;
-    signedInBox.hidden = false;
-    accountEmailLabel.textContent = user.email || "";
-    authStatusEl.textContent = user.displayName || user.email || "Аккаунт";
-    if (!userInputEl.value.trim() && user.displayName) {
-      userInputEl.value = user.displayName;
-      localStorage.setItem("jinedev_nick", user.displayName);
+    authGate.hidden = true;
+    appShell.hidden = false;
+
+    const userRef = ref(db, `users/${user.uid}`);
+    const snap = await get(userRef);
+    const existing = snap.exists() ? snap.val() : null;
+
+    if (existing && existing.nick) {
+      lockedNick = existing.nick;
+      await update(userRef, {
+        email: user.email || existing.email || "",
+        provider: "google.com",
+        lastLogin: Date.now()
+      });
+    } else {
+      lockedNick = emailToNick(user.email);
+      await update(userRef, {
+        email: user.email || "",
+        nick: lockedNick,
+        provider: "google.com",
+        createdAt: Date.now(),
+        lastLogin: Date.now()
+      });
     }
-    accountModal.hidden = true;
+
+    accountNickLabel.textContent = lockedNick;
+    accountEmailLabel.textContent = user.email || "";
+    authStatusEl.textContent = lockedNick;
+
     subscribeRoom(currentRoom);
   } else {
     isReady = false;
-    setChatEnabled(false);
+    lockedNick = "";
     if (currentQuery) {
       off(currentQuery);
       currentQuery = null;
     }
     messagesEl.innerHTML = "";
-    signedOutBox.hidden = false;
-    signedInBox.hidden = true;
-    accountEmailLabel.textContent = "";
-    authStatusEl.textContent = "Нужен вход";
-    accountModal.hidden = false;
+    appShell.hidden = true;
+    authGate.hidden = false;
   }
 });
