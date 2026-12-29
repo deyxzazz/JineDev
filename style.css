@@ -9,6 +9,7 @@
   --accent-text: #000000;
   --mine-bg: #1a1a1a;
   --danger: #ef4444;
+  --ok: #22c55e;
 }
 
 :root[data-theme="light"] {
@@ -22,6 +23,7 @@
   --accent-text: #ffffff;
   --mine-bg: #eaeaea;
   --danger: #dc2626;
+  --ok: #16a34a;
 }
 
 * {
@@ -121,11 +123,15 @@ html, body {
 }
 
 .auth-status {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.auth-status.is-ok {
+  color: var(--ok);
 }
 
 .messages-area {
@@ -156,10 +162,32 @@ html, body {
 .message-meta {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 10px;
   font-size: 0.75rem;
   color: var(--muted);
-  margin-bottom: 3px;
+  margin-bottom: 4px;
+}
+
+.message-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.message-avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .message-user,
@@ -186,7 +214,8 @@ html, body {
 .message-media {
   display: block;
   max-width: 100%;
-  max-height: 280px;
+  max-height: 360px;
+  width: auto;
   border-radius: 8px;
   margin-top: 6px;
   object-fit: contain;
@@ -334,6 +363,26 @@ html, body {
   font-size: 1rem;
 }
 
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-avatar-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
 .setting-row {
   display: flex;
   flex-direction: column;
@@ -345,7 +394,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .profile-bio {
