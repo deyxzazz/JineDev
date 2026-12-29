@@ -100,21 +100,29 @@
         <button type="button" class="btn-ghost" id="close-account-btn">Закрыть</button>
       </div>
 
-      <div class="setting-row">
-        <span>Ник (навсегда)</span>
-        <strong id="account-nick-label"></strong>
+      <div class="profile-head">
+        <span class="profile-avatar-lg" id="account-avatar-label">U</span>
+        <div class="setting-row">
+          <span>Ник (навсегда)</span>
+          <strong id="account-nick-label"></strong>
+        </div>
       </div>
+
       <div class="setting-row">
         <span>Google-аккаунт</span>
         <strong id="account-email-label"></strong>
       </div>
+
       <form id="bio-form" class="auth-form">
         <div class="setting-row">
           <label for="bio-input">Описание профиля</label>
           <textarea id="bio-input" class="input textarea" rows="3" maxlength="160" placeholder="Пара слов о себе..."></textarea>
         </div>
-        <button type="submit" class="btn-primary">Сохранить описание</button>
+        <button type="submit" class="btn-primary" id="save-bio-btn">Сохранить описание</button>
       </form>
+
+      <div class="auth-status" id="bio-status" hidden></div>
+      <button type="button" class="btn-ghost" id="open-my-profile-btn">Открыть мой профиль</button>
       <button type="button" class="btn-ghost" id="logout-btn">Выйти</button>
       <div class="auth-error" id="auth-error" hidden></div>
     </div>
@@ -127,10 +135,14 @@
         <button type="button" class="btn-ghost" id="close-profile-btn">Закрыть</button>
       </div>
 
-      <div class="setting-row">
-        <span>Ник</span>
-        <strong id="profile-nick-label"></strong>
+      <div class="profile-head">
+        <span class="profile-avatar-lg" id="profile-avatar-label">U</span>
+        <div class="setting-row">
+          <span>Ник</span>
+          <strong id="profile-nick-label"></strong>
+        </div>
       </div>
+
       <div class="setting-row">
         <span>Описание</span>
         <p class="profile-bio" id="profile-bio-label"></p>
