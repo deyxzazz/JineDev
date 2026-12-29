@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JineDev</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <div class="auth-gate" id="auth-gate">
@@ -31,10 +31,24 @@
 
       <div id="messages" class="messages-area"></div>
 
+      <div id="reply-bar" class="reply-bar" hidden>
+        <div class="reply-bar-text">
+          <span class="reply-bar-title" id="reply-bar-title"></span>
+          <span class="reply-bar-snippet" id="reply-bar-snippet"></span>
+        </div>
+        <button type="button" class="btn-ghost reply-cancel-btn" id="cancel-reply-btn" title="Отменить ответ">✕</button>
+      </div>
+
+      <div id="attach-preview" class="attach-preview" hidden>
+        <img id="attach-preview-img" alt="Вложение">
+        <span id="attach-preview-label" class="muted-text"></span>
+        <button type="button" class="btn-ghost" id="clear-attach-btn">Убрать</button>
+      </div>
+
       <form id="chat-form" class="chat-form">
         <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
         <button type="button" class="btn-ghost" id="photo-btn" title="Отправить фото">Фото</button>
-        <button type="button" class="btn-ghost" id="gif-btn" title="Отправить GIF">GIF</button>
+        <button type="button" class="btn-ghost" id="gif-btn" title="Поиск и отправка GIF">GIF</button>
         <input type="text" id="message-input" placeholder="Сообщение..." maxlength="500" autocomplete="off">
         <button type="submit" class="btn-primary">Отправить</button>
       </form>
@@ -80,16 +94,25 @@
   <div class="modal-backdrop" id="gif-modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gif-title">
       <div class="modal-header">
-        <h2 id="gif-title">Отправить GIF</h2>
+        <h2 id="gif-title">GIF</h2>
         <button type="button" class="btn-ghost" id="close-gif-btn">Закрыть</button>
       </div>
 
+      <form id="gif-search-form" class="auth-form">
+        <div class="gif-search-row">
+          <input type="search" id="gif-query-input" class="input" placeholder="Поиск GIF..." autocomplete="off">
+          <button type="submit" class="btn-primary">Найти</button>
+        </div>
+      </form>
+      <div id="gif-status" class="muted-text"></div>
+      <div id="gif-results" class="gif-grid"></div>
+
       <form id="gif-form" class="auth-form">
         <div class="setting-row">
-          <label for="gif-url-input">Прямая ссылка на GIF / WebP</label>
-          <input type="url" id="gif-url-input" class="input" placeholder="https://media.giphy.com/..." required>
+          <label for="gif-url-input">Или прямая ссылка на GIF / WebP</label>
+          <input type="url" id="gif-url-input" class="input" placeholder="https://media.giphy.com/...">
         </div>
-        <button type="submit" class="btn-primary">Отправить GIF</button>
+        <button type="submit" class="btn-ghost">Отправить по ссылке</button>
       </form>
     </div>
   </div>
@@ -178,6 +201,6 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=2"></script>
+  <script type="module" src="script.js?v=3"></script>
 </body>
 </html>
