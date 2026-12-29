@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JineDev</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <div class="auth-gate" id="auth-gate">
     <div class="auth-gate-card">
       <h1>JineDev</h1>
-      <p>Вход только через Google-аккаунт.</p>
-      <button type="button" class="btn-primary" id="google-login-btn">Войти через Google</button>
+      <p data-i18n="gateDesc">Вход только через Google-аккаунт.</p>
+      <button type="button" class="btn-primary" id="google-login-btn" data-i18n="loginBtn">Войти через Google</button>
       <div class="auth-error" id="gate-error" hidden></div>
     </div>
   </div>
@@ -24,8 +24,8 @@
           <span class="auth-status" id="auth-status"></span>
         </div>
         <div class="header-actions">
-          <button type="button" class="btn-ghost" id="account-btn">Аккаунт</button>
-          <button type="button" class="btn-ghost" id="settings-btn">Настройки</button>
+          <button type="button" class="btn-ghost" id="account-btn" data-i18n="accountBtn">Аккаунт</button>
+          <button type="button" class="btn-ghost" id="settings-btn" data-i18n="settingsBtn">Настройки</button>
         </div>
       </header>
 
@@ -36,14 +36,14 @@
           <span class="reply-bar-title" id="reply-bar-title"></span>
           <span class="reply-bar-snippet" id="reply-bar-snippet"></span>
         </div>
-        <button type="button" class="btn-ghost reply-cancel-btn" id="cancel-reply-btn" title="Отменить ответ">✕</button>
+        <button type="button" class="btn-ghost reply-cancel-btn" id="cancel-reply-btn" data-i18n-title="cancelReplyTitle" title="Отменить ответ">✕</button>
       </div>
 
       <form id="chat-form" class="chat-form">
         <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
-        <button type="button" class="btn-ghost" id="photo-btn" title="Отправить фото">Фото</button>
-        <input type="text" id="message-input" placeholder="Сообщение..." maxlength="500" autocomplete="off">
-        <button type="submit" class="btn-primary">Отправить</button>
+        <button type="button" class="btn-ghost" id="photo-btn" data-i18n="photoBtn" data-i18n-title="photoTitle" title="Отправить фото">Фото</button>
+        <input type="text" id="message-input" data-i18n-placeholder="msgPlaceholder" placeholder="Сообщение..." maxlength="500" autocomplete="off">
+        <button type="submit" class="btn-primary" data-i18n="sendBtn">Отправить</button>
       </form>
     </main>
 
@@ -65,19 +65,19 @@
       </nav>
 
       <section class="voice-box" aria-label="Войс 1 на 1">
-        <div class="voice-title">Войс 1 на 1</div>
+        <div class="voice-title" data-i18n="voiceTitle">Войс 1 на 1</div>
         <select id="voice-peer-select" class="input voice-select">
-          <option value="">Выбрать из чата...</option>
+          <option value="" data-i18n="voiceSelectDefault">Выбрать из чата...</option>
         </select>
-        <input type="text" id="voice-uid-input" class="input voice-uid" placeholder="Или вставь UID">
+        <input type="text" id="voice-uid-input" class="input voice-uid" data-i18n-placeholder="voiceUidPlaceholder" placeholder="Или вставь UID">
 
-        <div class="voice-status" id="voice-status">Офлайн</div>
+        <div class="voice-status" id="voice-status" data-i18n="voiceOffline">Офлайн</div>
 
         <div class="voice-actions">
-          <button type="button" class="btn-primary" id="call-btn">Позвонить</button>
-          <button type="button" class="btn-primary" id="accept-call-btn" hidden>Ответить</button>
+          <button type="button" class="btn-primary" id="call-btn" data-i18n="callBtn">Позвонить</button>
+          <button type="button" class="btn-primary" id="accept-call-btn" hidden data-i18n="acceptBtn">Ответить</button>
           <button type="button" class="btn-ghost" id="mute-btn" disabled>Мик: вкл</button>
-          <button type="button" class="btn-ghost btn-danger" id="hangup-btn" disabled>Сброс</button>
+          <button type="button" class="btn-ghost btn-danger" id="hangup-btn" disabled data-i18n="hangupBtn">Сброс</button>
         </div>
         <audio id="remote-audio" autoplay playsinline></audio>
       </section>
@@ -87,15 +87,23 @@
   <div class="modal-backdrop" id="settings-modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div class="modal-header">
-        <h2 id="settings-title">Настройки</h2>
-        <button type="button" class="btn-ghost" id="close-settings-btn">Закрыть</button>
+        <h2 id="settings-title" data-i18n="settingsTitle">Настройки</h2>
+        <button type="button" class="btn-ghost" id="close-settings-btn" data-i18n="closeBtn">Закрыть</button>
       </div>
 
       <div class="setting-row">
-        <span>Тема</span>
+        <span data-i18n="themeLabel">Тема</span>
         <div class="theme-switch">
-          <button type="button" class="theme-btn" data-theme-value="light">Белая</button>
+          <button type="button" class="theme-btn" data-theme-value="light" data-i18n="themeLight">Белая</button>
           <button type="button" class="theme-btn" data-theme-value="amoled">AMOLED</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span data-i18n="langLabel">Язык</span>
+        <div class="theme-switch">
+          <button type="button" class="theme-btn" data-lang-value="ru">Русский</button>
+          <button type="button" class="theme-btn" data-lang-value="en">English</button>
         </div>
       </div>
     </div>
@@ -104,39 +112,39 @@
   <div class="modal-backdrop" id="account-modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-title">
       <div class="modal-header">
-        <h2 id="account-title">Аккаунт</h2>
-        <button type="button" class="btn-ghost" id="close-account-btn">Закрыть</button>
+        <h2 id="account-title" data-i18n="accountTitle">Аккаунт</h2>
+        <button type="button" class="btn-ghost" id="close-account-btn" data-i18n="closeBtn">Закрыть</button>
       </div>
 
       <div class="profile-head">
         <span class="profile-avatar-lg" id="account-avatar-label">U</span>
         <div class="setting-row">
-          <span>Ник (навсегда)</span>
+          <span data-i18n="nickForeverLabel">Ник (навсегда)</span>
           <strong id="account-nick-label"></strong>
           <div class="avatar-actions">
             <input type="file" id="avatar-input" accept="image/jpeg,image/png,image/webp" hidden>
-            <button type="button" class="btn-ghost" id="avatar-btn">Сменить аватар</button>
-            <button type="button" class="btn-ghost" id="remove-avatar-btn">Убрать</button>
+            <button type="button" class="btn-ghost" id="avatar-btn" data-i18n="changeAvatarBtn">Сменить аватар</button>
+            <button type="button" class="btn-ghost" id="remove-avatar-btn" data-i18n="removeAvatarBtn">Убрать</button>
           </div>
         </div>
       </div>
 
       <div class="setting-row">
-        <span>Google-аккаунт</span>
+        <span data-i18n="googleAccountLabel">Google-аккаунт</span>
         <strong id="account-email-label"></strong>
       </div>
 
       <form id="bio-form" class="auth-form">
         <div class="setting-row">
-          <label for="bio-input">Описание профиля</label>
-          <textarea id="bio-input" class="input textarea" rows="3" maxlength="160" placeholder="Пара слов о себе..."></textarea>
+          <label for="bio-input" data-i18n="bioLabel">Описание профиля</label>
+          <textarea id="bio-input" class="input textarea" rows="3" maxlength="160" data-i18n-placeholder="bioPlaceholder" placeholder="Пара слов о себе..."></textarea>
         </div>
-        <button type="submit" class="btn-primary" id="save-bio-btn">Сохранить описание</button>
+        <button type="submit" class="btn-primary" id="save-bio-btn" data-i18n="saveBioBtn">Сохранить описание</button>
       </form>
 
       <div class="auth-status" id="bio-status" hidden></div>
-      <button type="button" class="btn-ghost" id="open-my-profile-btn">Открыть мой профиль</button>
-      <button type="button" class="btn-ghost" id="logout-btn">Выйти</button>
+      <button type="button" class="btn-ghost" id="open-my-profile-btn" data-i18n="openMyProfileBtn">Открыть мой профиль</button>
+      <button type="button" class="btn-ghost" id="logout-btn" data-i18n="logoutBtn">Выйти</button>
       <div class="auth-error" id="auth-error" hidden></div>
     </div>
   </div>
@@ -144,30 +152,30 @@
   <div class="modal-backdrop" id="profile-modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="profile-title">
       <div class="modal-header">
-        <h2 id="profile-title">Профиль</h2>
-        <button type="button" class="btn-ghost" id="close-profile-btn">Закрыть</button>
+        <h2 id="profile-title" data-i18n="profileTitle">Профиль</h2>
+        <button type="button" class="btn-ghost" id="close-profile-btn" data-i18n="closeBtn">Закрыть</button>
       </div>
 
       <div class="profile-head">
         <span class="profile-avatar-lg" id="profile-avatar-label">U</span>
         <div class="setting-row">
-          <span>Ник</span>
+          <span data-i18n="nickLabel">Ник</span>
           <strong id="profile-nick-label"></strong>
         </div>
       </div>
 
       <div class="setting-row">
-        <span>Описание</span>
+        <span data-i18n="descLabel">Описание</span>
         <p class="profile-bio" id="profile-bio-label"></p>
       </div>
       <div class="setting-row">
-        <span>В чате с</span>
+        <span data-i18n="joinedLabel">В чате с</span>
         <span class="muted-text" id="profile-joined-label"></span>
       </div>
-      <button type="button" class="btn-primary" id="profile-call-btn">Позвонить 1 на 1</button>
+      <button type="button" class="btn-primary" id="profile-call-btn" data-i18n="profileCallBtn">Позвонить 1 на 1</button>
     </div>
   </div>
 
-  <script type="module" src="script.js?v=5"></script>
+  <script type="module" src="script.js?v=6"></script>
 </body>
 </html>
