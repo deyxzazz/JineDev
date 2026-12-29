@@ -2,6 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import {
   getAuth,
   signInAnonymously,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+  signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
@@ -29,12 +33,36 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
 
+const root = document.documentElement;
 const messagesEl = document.getElementById("messages");
 const formEl = document.getElementById("chat-form");
 const msgInputEl = document.getElementById("message-input");
 const userInputEl = document.getElementById("username-input");
 const roomTitleEl = document.getElementById("active-room-title");
+const authStatusEl = document.getElementById("auth-status");
 const chips = Array.from(document.querySelectorAll(".chip"));
+
+const settingsModal = document.getElementById("settings-modal");
+const settingsBtn = document.getElementById("settings-btn");
+const closeSettingsBtn = document.getElementById("close-settings-btn");
+const themeBtns = Array.from(document.querySelectorAll("[data-theme-value]"));
+
+const accountModal = document.getElementById("account-modal");
+const accountBtn = document.getElementById("account-btn");
+const closeAccountBtn = document.getElementById("close-account-btn");
+const signedOutBox = document.getElementById("account-signed-out");
+const signedInBox = document.getElementById("account-signed-in");
+const accountEmailLabel = document.getElementById("account-email-label");
+const modeLoginBtn = document.getElementById("mode-login-btn");
+const modeRegisterBtn = document.getElementById("mode-register-btn");
+const authForm = document.getElementById("auth-form");
+const authEmailEl = document.getElementById("auth-email");
+const authPasswordEl = document.getElementById("auth-password");
+const authNickRow = document.getElementById("auth-nick-row");
+const authNickEl = document.getElementById("auth-nick");
+const authSubmitBtn = document.getElementById("auth-submit-btn");
+const logoutBtn = document.getElementById("logout-btn");
+const authErrorEl = document.getElementById("auth-error");
 
 const ROOM_MAP = {
   "# general": "general",
@@ -45,14 +73,39 @@ const ROOM_MAP = {
 let currentRoom = "general";
 let currentQuery = null;
 let isReady = false;
+let isRegisterMode = false;
 
-userInputEl.value = localStorage.getItem("jinedev_nick") || "deyxzazz";
-userInputEl.addEventListener("input", () => {
-  localStorage.setItem("jinedev_nick", userInputEl.value.trim());
-});
+function applyTheme(theme) {
+  const next = theme === "light" ? "light" : "amoled";
+  root.setAttribute("data-theme", next);
+  localStorage.setItem("jinedev_theme", next);
+  themeBtns.forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.themeValue === next);
+  });
+}
+
+function setAuthMode(register) {
+  isRegisterMode = register;
+  modeLoginBtn.classList.toggle("is-active", !register);
+  modeRegisterBtn.classList.toggle("is-active", register);
+  authNickRow.hidden = !register;
+  authSubmitBtn.textContent = register ? "Создать аккаунт" : "Войти";
+  authErrorEl.hidden = true;
+  authErrorEl.textContent = "";
+}
+
+function showAuthError(message) {
+  authErrorEl.textContent = message;
+  authErrorEl.hidden = false;
+}
 
 function getNick() {
-  return userInputEl.value.trim() || "Anon";
+  const user = auth.currentUser;
+  const saved = userInputEl.value.trim();
+  if (saved) return saved;
+  if (user && user.displayName) return user.displayName;
+  if (user && user.email) return user.email.split("@")[0];
+  return "Anon";
 }
 
 function renderMessage(data) {
@@ -106,6 +159,88 @@ function subscribeRoom(room) {
   });
 }
 
+applyTheme(localStorage.getItem("jinedev_theme") || "amoled");
+userInputEl.value = localStorage.getItem("jinedev_nick") || "";
+
+settingsBtn.addEventListener("click", () => {
+  settingsModal.hidden = false;
+});
+
+closeSettingsBtn.addEventListener("click", () => {
+  settingsModal.hidden = true;
+});
+
+settingsModal.addEventListener("click", (e) => {
+  if (e.target === settingsModal) settingsModal.hidden = true;
+});
+
+themeBtns.forEach((btn) => {
+  btn.addEventListener("click", () => applyTheme(btn.dataset.themeValue));
+});
+
+accountBtn.addEventListener("click", () => {
+  authErrorEl.hidden = true;
+  accountModal.hidden = false;
+});
+
+closeAccountBtn.addEventListener("click", () => {
+  accountModal.hidden = true;
+});
+
+accountModal.addEventListener("click", (e) => {
+  if (e.target === accountModal) accountModal.hidden = true;
+});
+
+modeLoginBtn.addEventListener("click", () => setAuthMode(false));
+modeRegisterBtn.addEventListener("click", () => setAuthMode(true));
+
+userInputEl.addEventListener("input", async () => {
+  const nick = userInputEl.value.trim();
+  localStorage.setItem("jinedev_nick", nick);
+  if (auth.currentUser && !auth.currentUser.isAnonymous && nick) {
+    try {
+      await updateProfile(auth.currentUser, { displayName: nick });
+    } catch (err) {
+      console.error("Ошибка обновления ника:", err);
+    }
+  }
+});
+
+authForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  authErrorEl.hidden = true;
+
+  const email = authEmailEl.value.trim();
+  const password = authPasswordEl.value;
+  const nick = authNickEl.value.trim();
+
+  try {
+    if (isRegisterMode) {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      const finalNick = nick || email.split("@")[0];
+      await updateProfile(cred.user, { displayName: finalNick });
+      userInputEl.value = finalNick;
+      localStorage.setItem("jinedev_nick", finalNick);
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+    authForm.reset();
+    accountModal.hidden = true;
+  } catch (err) {
+    showAuthError(err.message || "Ошибка авторизации");
+  }
+});
+
+logoutBtn.addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    await signInAnonymously(auth);
+    accountModal.hidden = true;
+  } catch (err) {
+    showAuthError(err.message || "Ошибка выхода");
+  }
+});
+
 chips.forEach((chip) => {
   chip.addEventListener("click", () => {
     chips.forEach((c) => c.classList.remove("is-active"));
@@ -141,6 +276,22 @@ formEl.addEventListener("submit", async (e) => {
 onAuthStateChanged(auth, (user) => {
   if (user) {
     isReady = true;
+    const isAccount = !user.isAnonymous;
+    signedOutBox.hidden = isAccount;
+    signedInBox.hidden = !isAccount;
+
+    if (isAccount) {
+      accountEmailLabel.textContent = user.email || "";
+      authStatusEl.textContent = user.displayName || user.email || "Аккаунт";
+      if (!userInputEl.value.trim() && user.displayName) {
+        userInputEl.value = user.displayName;
+        localStorage.setItem("jinedev_nick", user.displayName);
+      }
+    } else {
+      accountEmailLabel.textContent = "";
+      authStatusEl.textContent = "Гость";
+    }
+
     subscribeRoom(currentRoom);
   }
 });
