@@ -61,11 +61,6 @@ const replyBarTitleEl = document.getElementById("reply-bar-title");
 const replyBarSnippetEl = document.getElementById("reply-bar-snippet");
 const cancelReplyBtn = document.getElementById("cancel-reply-btn");
 
-const attachPreviewEl = document.getElementById("attach-preview");
-const attachPreviewImgEl = document.getElementById("attach-preview-img");
-const attachPreviewLabelEl = document.getElementById("attach-preview-label");
-const clearAttachBtn = document.getElementById("clear-attach-btn");
-
 const settingsModal = document.getElementById("settings-modal");
 const settingsBtn = document.getElementById("settings-btn");
 const closeSettingsBtn = document.getElementById("close-settings-btn");
@@ -131,7 +126,6 @@ let cleanupDoneForUid = "";
 let activeProfileUid = "";
 let isSigningIn = false;
 let activeReply = null;
-let pendingAttachment = null;
 const profileCache = new Map();
 const avatarListeners = new Map();
 const knownPeers = new Map();
@@ -282,20 +276,6 @@ function setReplyTarget(msgId, data) {
 function clearReplyTarget() {
   activeReply = null;
   replyBarEl.hidden = true;
-}
-
-function setAttachment(image, kind, label) {
-  pendingAttachment = { image, kind, label };
-  attachPreviewImgEl.src = image;
-  attachPreviewLabelEl.textContent = label;
-  attachPreviewEl.hidden = false;
-}
-
-function clearAttachment() {
-  pendingAttachment = null;
-  attachPreviewImgEl.removeAttribute("src");
-  attachPreviewLabelEl.textContent = "";
-  attachPreviewEl.hidden = true;
 }
 
 async function openProfile(uid, fallbackNick) {
@@ -824,7 +804,6 @@ googleLoginBtn.addEventListener("click", async () => {
 });
 
 cancelReplyBtn.addEventListener("click", clearReplyTarget);
-clearAttachBtn.addEventListener("click", clearAttachment);
 
 document.addEventListener("paste", async (e) => {
   if (!isReady || !e.clipboardData) return;
@@ -837,10 +816,16 @@ document.addEventListener("paste", async (e) => {
   e.preventDefault();
 
   try {
+    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
     const dataUrl = await compressPhoto(file);
-    setAttachment(dataUrl, "image", "Скриншот из буфера");
+    const sent = await sendPayload({
+      text: caption,
+      image: dataUrl,
+      kind: "image"
+    });
+    if (sent) msgInputEl.value = "";
   } catch (err) {
-    showChatNotice(err.message || "Не удалось сжать скриншот");
+    showChatNotice(err.message || "Не удалось отправить скриншот");
   }
 });
 
@@ -855,8 +840,14 @@ photoInputEl.addEventListener("change", async () => {
   if (!file) return;
 
   try {
+    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
     const dataUrl = await compressPhoto(file);
-    setAttachment(dataUrl, "image", file.name || "Фото");
+    const sent = await sendPayload({
+      text: caption,
+      image: dataUrl,
+      kind: "image"
+    });
+    if (sent) msgInputEl.value = "";
   } catch (err) {
     showChatNotice(err.message || "Не удалось подготовить фото");
   }
@@ -1063,24 +1054,6 @@ chips.forEach((chip) => {
 formEl.addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = msgInputEl.value.trim().replace(/\s+/g, " ");
-
-  if (pendingAttachment) {
-    try {
-      const sent = await sendPayload({
-        text,
-        image: pendingAttachment.image,
-        kind: pendingAttachment.kind
-      });
-      if (sent) {
-        msgInputEl.value = "";
-        clearAttachment();
-      }
-    } catch (err) {
-      console.error("Ошибка отправки вложения:", err);
-    }
-    return;
-  }
-
   if (text.length < 2) {
     showChatNotice("Слишком короткое сообщение");
     return;
@@ -1151,7 +1124,6 @@ onAuthStateChanged(auth, async (user) => {
     profileCache.clear();
     avatarListeners.clear();
     clearReplyTarget();
-    clearAttachment();
     if (callBoxRef) {
       off(callBoxRef);
       callBoxRef = null;
