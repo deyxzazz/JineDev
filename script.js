@@ -41,6 +41,151 @@ const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 const db = getDatabase(app);
 
+const I18N = {
+  ru: {
+    gateDesc: "Вход только через Google-аккаунт.",
+    loginBtn: "Войти через Google",
+    accountBtn: "Аккаунт",
+    settingsBtn: "Настройки",
+    cancelReplyTitle: "Отменить ответ",
+    photoBtn: "Фото",
+    photoTitle: "Отправить фото",
+    msgPlaceholder: "Сообщение...",
+    sendBtn: "Отправить",
+    voiceTitle: "Войс 1 на 1",
+    voiceSelectDefault: "Выбрать из чата...",
+    voiceUidPlaceholder: "Или вставь UID",
+    voiceOffline: "Офлайн",
+    callBtn: "Позвонить",
+    acceptBtn: "Ответить",
+    hangupBtn: "Сброс",
+    micOn: "Мик: вкл",
+    micOff: "Мик: выкл",
+    settingsTitle: "Настройки",
+    closeBtn: "Закрыть",
+    themeLabel: "Тема",
+    themeLight: "Белая",
+    langLabel: "Язык",
+    accountTitle: "Аккаунт",
+    nickForeverLabel: "Ник (навсегда)",
+    changeAvatarBtn: "Сменить аватар",
+    removeAvatarBtn: "Убрать",
+    googleAccountLabel: "Google-аккаунт",
+    bioLabel: "Описание профиля",
+    bioPlaceholder: "Пара слов о себе...",
+    saveBioBtn: "Сохранить описание",
+    openMyProfileBtn: "Открыть мой профиль",
+    logoutBtn: "Выйти",
+    profileTitle: "Профиль",
+    nickLabel: "Ник",
+    descLabel: "Описание",
+    joinedLabel: "В чате с",
+    profileCallBtn: "Позвонить 1 на 1",
+    replyBtn: "Ответить",
+    replyToPrefix: "В ответ",
+    photoTag: "[Фото]",
+    loading: "Загрузка...",
+    noBio: "Описание не указано.",
+    waitCooldown: "Подожди пару секунд перед отправкой",
+    noDuplicate: "Не отправляй одинаковые сообщения подряд",
+    msgTooShort: "Слишком короткое сообщение",
+    msgTooLong: "Сообщение длиннее 500 символов",
+    payloadTooBig: "Сообщение слишком большое для отправки",
+    badImage: "Не удалось отправить фото",
+    badScreenshot: "Не удалось отправить скриншот",
+    avatarUpdated: "Аватар обновлён",
+    avatarRemoved: "Аватар удалён",
+    bioSaved: "Описание сохранено",
+    voicePickOther: "Выбери другой UID",
+    voiceRequestMic: "Запрос микрофона...",
+    voiceCalling: "Звоним...",
+    voiceConnecting: "Соединение...",
+    voiceInCall: "В звонке",
+    voiceInCallWith: "В звонке с",
+    voiceNoMic: "Нет доступа к мику",
+    voiceAnswerErr: "Ошибка ответа",
+    voiceIncoming: "Входящий",
+    authRedirectErr: "Ошибка возврата после входа через Google",
+    authLoginErr: "Ошибка входа через Google",
+    profileLoadErr: "Не удалось загрузить профиль",
+    avatarUpdateErr: "Не удалось обновить аватар",
+    avatarRemoveErr: "Не удалось убрать аватар",
+    bioSaveErr: "Не удалось сохранить описание",
+    logoutErr: "Ошибка выхода"
+  },
+  en: {
+    gateDesc: "Sign in with Google account only.",
+    loginBtn: "Sign in with Google",
+    accountBtn: "Account",
+    settingsBtn: "Settings",
+    cancelReplyTitle: "Cancel reply",
+    photoBtn: "Photo",
+    photoTitle: "Send photo",
+    msgPlaceholder: "Message...",
+    sendBtn: "Send",
+    voiceTitle: "Voice 1-on-1",
+    voiceSelectDefault: "Pick from chat...",
+    voiceUidPlaceholder: "Or paste UID",
+    voiceOffline: "Offline",
+    callBtn: "Call",
+    acceptBtn: "Answer",
+    hangupBtn: "Hang up",
+    micOn: "Mic: on",
+    micOff: "Mic: off",
+    settingsTitle: "Settings",
+    closeBtn: "Close",
+    themeLabel: "Theme",
+    themeLight: "Light",
+    langLabel: "Language",
+    accountTitle: "Account",
+    nickForeverLabel: "Nickname (permanent)",
+    changeAvatarBtn: "Change avatar",
+    removeAvatarBtn: "Remove",
+    googleAccountLabel: "Google account",
+    bioLabel: "Profile bio",
+    bioPlaceholder: "A few words about you...",
+    saveBioBtn: "Save bio",
+    openMyProfileBtn: "Open my profile",
+    logoutBtn: "Log out",
+    profileTitle: "Profile",
+    nickLabel: "Nickname",
+    descLabel: "Bio",
+    joinedLabel: "Joined",
+    profileCallBtn: "Call 1-on-1",
+    replyBtn: "Reply",
+    replyToPrefix: "Replying to",
+    photoTag: "[Photo]",
+    loading: "Loading...",
+    noBio: "No bio provided.",
+    waitCooldown: "Wait a couple seconds before sending",
+    noDuplicate: "Don't send duplicate messages in a row",
+    msgTooShort: "Message is too short",
+    msgTooLong: "Message exceeds 500 characters",
+    payloadTooBig: "Message is too large to send",
+    badImage: "Failed to prepare photo",
+    badScreenshot: "Failed to send screenshot",
+    avatarUpdated: "Avatar updated",
+    avatarRemoved: "Avatar removed",
+    bioSaved: "Bio saved",
+    voicePickOther: "Pick a different UID",
+    voiceRequestMic: "Requesting microphone...",
+    voiceCalling: "Calling...",
+    voiceConnecting: "Connecting...",
+    voiceInCall: "In call",
+    voiceInCallWith: "In call with",
+    voiceNoMic: "No microphone access",
+    voiceAnswerErr: "Answer error",
+    voiceIncoming: "Incoming",
+    authRedirectErr: "Google sign-in redirect error",
+    authLoginErr: "Google sign-in error",
+    profileLoadErr: "Failed to load profile",
+    avatarUpdateErr: "Failed to update avatar",
+    avatarRemoveErr: "Failed to remove avatar",
+    bioSaveErr: "Failed to save bio",
+    logoutErr: "Sign-out error"
+  }
+};
+
 const root = document.documentElement;
 const authGate = document.getElementById("auth-gate");
 const appShell = document.getElementById("app-shell");
@@ -65,6 +210,7 @@ const settingsModal = document.getElementById("settings-modal");
 const settingsBtn = document.getElementById("settings-btn");
 const closeSettingsBtn = document.getElementById("close-settings-btn");
 const themeBtns = Array.from(document.querySelectorAll("[data-theme-value]"));
+const langBtns = Array.from(document.querySelectorAll("[data-lang-value]"));
 
 const accountModal = document.getElementById("account-modal");
 const accountBtn = document.getElementById("account-btn");
@@ -109,13 +255,16 @@ const ROOM_MAP = {
 const ROOMS = Object.values(ROOM_MAP);
 const COOLDOWN_MS = 2000;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_TEXT_CHARS = 500;
 const MAX_IMAGE_CHARS = 350000;
 const MAX_AVATAR_CHARS = 160000;
+const MAX_PAYLOAD_BYTES = 450000;
 const ADMIN_UIDS = new Set(["ВАШ_FIREBASE_UID"]);
 const RTC_CONFIG = {
   iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
 };
 
+let currentLang = localStorage.getItem("jinedev_lang") === "en" ? "en" : "ru";
 let currentRoom = "general";
 let currentQuery = null;
 let isReady = false;
@@ -140,6 +289,45 @@ let remoteCandidatesRef = null;
 let outgoingAnswerRef = null;
 let outgoingCandidatesRef = null;
 let pendingRemoteCandidates = [];
+
+function t(key) {
+  return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
+}
+
+function applyLanguage(lang) {
+  currentLang = lang === "en" ? "en" : "ru";
+  localStorage.setItem("jinedev_lang", currentLang);
+  root.setAttribute("lang", currentLang);
+
+  langBtns.forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.langValue === currentLang);
+  });
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder));
+  });
+
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    el.setAttribute("title", t(el.dataset.i18nTitle));
+  });
+
+  muteBtn.textContent = isMuted ? t("micOff") : t("micOn");
+  document.querySelectorAll(".reply-btn").forEach((btn) => {
+    btn.textContent = t("replyBtn");
+  });
+
+  if (activeReply) {
+    replyBarTitleEl.textContent = `${t("replyToPrefix")} ${activeReply.user}`;
+  }
+
+  if (!pc && !incomingCallData) {
+    setVoiceStatus(t("voiceOffline"), "idle");
+  }
+}
 
 function isMobileBrowser() {
   return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
@@ -174,7 +362,7 @@ function setAvatarElement(el, avatarData, nick) {
   if (isSafeAvatar(avatarData)) {
     const img = document.createElement("img");
     img.src = avatarData;
-    img.alt = nick || "Аватар";
+    img.alt = nick || "Avatar";
     el.appendChild(img);
   } else {
     el.textContent = initialFromNick(nick);
@@ -220,7 +408,7 @@ function registerPeer(uid, nick) {
   knownPeers.set(uid, nick || uid);
 
   const selected = voicePeerSelect.value;
-  voicePeerSelect.innerHTML = '<option value="">Выбрать из чата...</option>';
+  voicePeerSelect.innerHTML = `<option value="">${t("voiceSelectDefault")}</option>`;
   knownPeers.forEach((peerNick, peerUid) => {
     const opt = document.createElement("option");
     opt.value = peerUid;
@@ -249,6 +437,10 @@ function showChatNotice(text) {
   setTimeout(() => msgInputEl.setCustomValidity(""), 1800);
 }
 
+function getByteSize(obj) {
+  return new TextEncoder().encode(JSON.stringify(obj)).length;
+}
+
 function isSafeMediaUrl(value) {
   if (typeof value !== "string") return false;
   if (value.startsWith("data:image/")) return value.length <= MAX_IMAGE_CHARS;
@@ -261,13 +453,13 @@ function isSafeMediaUrl(value) {
 }
 
 function setReplyTarget(msgId, data) {
-  const snippet = (data.text && data.text.trim()) || (data.image ? "[Фото]" : "");
+  const snippet = (data.text && data.text.trim()) || (data.image ? t("photoTag") : "");
   activeReply = {
     id: msgId || "",
     user: data.user || "user",
     text: snippet.slice(0, 120)
   };
-  replyBarTitleEl.textContent = `В ответ ${activeReply.user}`;
+  replyBarTitleEl.textContent = `${t("replyToPrefix")} ${activeReply.user}`;
   replyBarSnippetEl.textContent = activeReply.text;
   replyBarEl.hidden = false;
   msgInputEl.focus();
@@ -284,7 +476,7 @@ async function openProfile(uid, fallbackNick) {
   const startNick = fallbackNick || "user";
   setAvatarElement(profileAvatarLabel, "", startNick);
   profileNickLabel.textContent = startNick;
-  profileBioLabel.textContent = "Загрузка...";
+  profileBioLabel.textContent = t("loading");
   profileJoinedLabel.textContent = "";
   profileCallBtn.hidden = Boolean(auth.currentUser && auth.currentUser.uid === uid);
   profileModal.hidden = false;
@@ -298,16 +490,17 @@ async function openProfile(uid, fallbackNick) {
         profileCache.set(uid, profile);
       }
     } catch (err) {
-      console.error("Ошибка загрузки профиля:", err);
+      console.error("Profile load error:", err);
     }
   }
 
   const resolvedNick = (profile && profile.nick) || startNick;
   setAvatarElement(profileAvatarLabel, profile && profile.avatar, resolvedNick);
   profileNickLabel.textContent = resolvedNick;
-  profileBioLabel.textContent = (profile && profile.bio && profile.bio.trim()) || "Описание не указано.";
+  profileBioLabel.textContent = (profile && profile.bio && profile.bio.trim()) || t("noBio");
   if (profile && profile.createdAt) {
-    profileJoinedLabel.textContent = new Date(profile.createdAt).toLocaleDateString("ru-RU");
+    const locale = currentLang === "en" ? "en-US" : "ru-RU";
+    profileJoinedLabel.textContent = new Date(profile.createdAt).toLocaleDateString(locale);
   } else {
     profileJoinedLabel.textContent = "—";
   }
@@ -335,7 +528,7 @@ function renderMessage(data, msgId = "") {
   avatar.type = "button";
   avatar.className = "message-avatar";
   avatar.textContent = initialFromNick(data.user);
-  avatar.title = `Профиль ${data.user || "user"}`;
+  avatar.title = data.user || "user";
   avatar.addEventListener("click", () => openProfile(data.uid, data.user));
   registerAvatarElement(data.uid, data.user, avatar);
 
@@ -354,7 +547,7 @@ function renderMessage(data, msgId = "") {
   const replyBtn = document.createElement("button");
   replyBtn.type = "button";
   replyBtn.className = "reply-btn";
-  replyBtn.textContent = "Ответить";
+  replyBtn.textContent = t("replyBtn");
   replyBtn.addEventListener("click", () => setReplyTarget(msgId, data));
 
   const timeSpan = document.createElement("span");
@@ -394,7 +587,7 @@ function renderMessage(data, msgId = "") {
     const img = document.createElement("img");
     img.className = "message-media";
     img.src = data.image;
-    img.alt = "Фото";
+    img.alt = "Photo";
     img.loading = "lazy";
     card.appendChild(img);
   }
@@ -425,7 +618,7 @@ async function ensureMicStream() {
   if (localStream) return localStream;
   localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
   isMuted = false;
-  muteBtn.textContent = "Мик: вкл";
+  muteBtn.textContent = t("micOn");
   return localStream;
 }
 
@@ -452,7 +645,7 @@ function cleanupPeerConnection() {
     pc = null;
   }
   if (localStream) {
-    localStream.getTracks().forEach((t) => t.stop());
+    localStream.getTracks().forEach((tr) => tr.stop());
     localStream = null;
   }
   remoteAudioEl.srcObject = null;
@@ -463,9 +656,9 @@ function cleanupPeerConnection() {
   callBtn.disabled = false;
   acceptCallBtn.hidden = true;
   muteBtn.disabled = true;
-  muteBtn.textContent = "Мик: вкл";
+  muteBtn.textContent = t("micOn");
   hangupBtn.disabled = true;
-  setVoiceStatus("Офлайн", "idle");
+  setVoiceStatus(t("voiceOffline"), "idle");
 }
 
 async function hangupCall(notifyPeer = true) {
@@ -504,7 +697,7 @@ function createPeerConnection(remoteUid) {
 
   conn.onconnectionstatechange = () => {
     if (conn.connectionState === "connected") {
-      setVoiceStatus("В звонке", "live");
+      setVoiceStatus(t("voiceInCall"), "live");
     } else if (conn.connectionState === "disconnected" || conn.connectionState === "failed") {
       hangupCall(false);
     }
@@ -516,7 +709,7 @@ function createPeerConnection(remoteUid) {
 async function startCallTo(targetUid) {
   const me = auth.currentUser;
   if (!me || !targetUid || targetUid === me.uid) {
-    setVoiceStatus("Выбери другой UID", "idle");
+    setVoiceStatus(t("voicePickOther"), "idle");
     return;
   }
 
@@ -524,7 +717,7 @@ async function startCallTo(targetUid) {
   activePeerUid = targetUid;
   callBtn.disabled = true;
   hangupBtn.disabled = false;
-  setVoiceStatus("Запрос микрофона...", "ringing");
+  setVoiceStatus(t("voiceRequestMic"), "ringing");
 
   try {
     const stream = await ensureMicStream();
@@ -543,7 +736,7 @@ async function startCallTo(targetUid) {
     });
 
     muteBtn.disabled = false;
-    setVoiceStatus("Звоним...", "ringing");
+    setVoiceStatus(t("voiceCalling"), "ringing");
 
     outgoingAnswerRef = ref(db, `calls/${me.uid}/answer`);
     onValue(outgoingAnswerRef, async (snap) => {
@@ -555,9 +748,9 @@ async function startCallTo(targetUid) {
           await pc.addIceCandidate(new RTCIceCandidate(cand));
         }
         pendingRemoteCandidates = [];
-        setVoiceStatus("Соединение...", "live");
+        setVoiceStatus(t("voiceConnecting"), "live");
       } catch (err) {
-        console.error("Ошибка answer:", err);
+        console.error("Answer error:", err);
       }
     });
 
@@ -571,8 +764,8 @@ async function startCallTo(targetUid) {
         pendingRemoteCandidates.push(cand);
       }
     });
-  } catch (err) {
-    setVoiceStatus("Нет доступа к мику", "idle");
+  } catch {
+    setVoiceStatus(t("voiceNoMic"), "idle");
     cleanupPeerConnection();
   }
 }
@@ -625,10 +818,10 @@ async function acceptIncomingCall() {
     });
 
     muteBtn.disabled = false;
-    setVoiceStatus(`В звонке с ${offerData.fromNick || callerUid.slice(0, 6)}`, "live");
+    setVoiceStatus(`${t("voiceInCallWith")} ${offerData.fromNick || callerUid.slice(0, 6)}`, "live");
     await remove(ref(db, `calls/${me.uid}/offer`));
-  } catch (err) {
-    setVoiceStatus("Ошибка ответа", "idle");
+  } catch {
+    setVoiceStatus(t("voiceAnswerErr"), "idle");
     cleanupPeerConnection();
   }
 }
@@ -645,7 +838,7 @@ function subscribeIncomingCalls(uid) {
     incomingCallData = data;
     acceptCallBtn.hidden = false;
     hangupBtn.disabled = false;
-    setVoiceStatus(`Входящий: ${data.fromNick || data.fromUid.slice(0, 6)}`, "ringing");
+    setVoiceStatus(`${t("voiceIncoming")}: ${data.fromNick || data.fromUid.slice(0, 6)}`, "ringing");
   });
 }
 
@@ -670,7 +863,7 @@ async function compressAvatar(file) {
     dataUrl = canvas.toDataURL("image/jpeg", quality);
   }
   if (dataUrl.length > MAX_AVATAR_CHARS) {
-    throw new Error("Аватар слишком тяжёлый даже после сжатия");
+    throw new Error(t("payloadTooBig"));
   }
   return dataUrl;
 }
@@ -696,7 +889,7 @@ async function compressPhoto(file) {
     dataUrl = canvas.toDataURL("image/jpeg", quality);
   }
   if (dataUrl.length > MAX_IMAGE_CHARS) {
-    throw new Error("Фото слишком большое даже после сжатия");
+    throw new Error(t("payloadTooBig"));
   }
   return dataUrl;
 }
@@ -704,32 +897,45 @@ async function compressPhoto(file) {
 async function sendPayload(payload) {
   if (!isReady || !auth.currentUser || !lockedNick) return false;
 
-  const now = Date.now();
-  if (now - lastSentAt < COOLDOWN_MS) {
-    showChatNotice("Подожди пару секунд перед отправкой");
+  const cleanText = (payload.text || "").trim().replace(/\s+/g, " ");
+  if (cleanText.length > MAX_TEXT_CHARS) {
+    showChatNotice(t("msgTooLong"));
     return false;
   }
 
-  const dedupeKey = payload.image ? `${payload.kind}:${payload.image.slice(0, 80)}` : payload.text.toLowerCase();
+  const now = Date.now();
+  if (now - lastSentAt < COOLDOWN_MS) {
+    showChatNotice(t("waitCooldown"));
+    return false;
+  }
+
+  const dedupeKey = payload.image ? `${payload.kind}:${payload.image.slice(0, 80)}` : cleanText.toLowerCase();
   if (dedupeKey && dedupeKey === lastSentText) {
-    showChatNotice("Не отправляй одинаковые сообщения подряд");
+    showChatNotice(t("noDuplicate"));
+    return false;
+  }
+
+  const replyTo = activeReply ? { ...activeReply } : null;
+  const messageObj = {
+    uid: auth.currentUser.uid,
+    user: lockedNick,
+    text: cleanText,
+    image: payload.image || null,
+    kind: payload.kind || "text",
+    replyTo,
+    time: now
+  };
+
+  if (getByteSize(messageObj) > MAX_PAYLOAD_BYTES) {
+    showChatNotice(t("payloadTooBig"));
     return false;
   }
 
   lastSentAt = now;
   lastSentText = dedupeKey;
 
-  const replyTo = activeReply ? { ...activeReply } : null;
   const roomRef = ref(db, `messages/${currentRoom}`);
-  await push(roomRef, {
-    uid: auth.currentUser.uid,
-    user: lockedNick,
-    text: payload.text || "",
-    image: payload.image || null,
-    kind: payload.kind || "text",
-    replyTo,
-    time: now
-  });
+  await push(roomRef, messageObj);
   clearReplyTarget();
   return true;
 }
@@ -757,16 +963,17 @@ async function cleanupOldMessages(user) {
       });
       await Promise.all(tasks);
     } catch (err) {
-      console.error(`Ошибка автоочистки ${room}:`, err);
+      console.error(`Cleanup error ${room}:`, err);
     }
   }
 }
 
 applyTheme(localStorage.getItem("jinedev_theme") || "amoled");
+applyLanguage(currentLang);
 
 getRedirectResult(auth).catch((err) => {
   if (err && err.code) {
-    gateErrorEl.textContent = err.message || "Ошибка возврата после входа через Google";
+    gateErrorEl.textContent = err.message || t("authRedirectErr");
     gateErrorEl.hidden = false;
   }
 });
@@ -790,11 +997,11 @@ googleLoginBtn.addEventListener("click", async () => {
         await signInWithRedirect(auth, provider);
         return;
       } catch (redirectErr) {
-        gateErrorEl.textContent = redirectErr.message || "Ошибка входа через Google";
+        gateErrorEl.textContent = redirectErr.message || t("authLoginErr");
         gateErrorEl.hidden = false;
       }
     } else {
-      gateErrorEl.textContent = err.message || "Ошибка входа через Google";
+      gateErrorEl.textContent = err.message || t("authLoginErr");
       gateErrorEl.hidden = false;
     }
   } finally {
@@ -816,7 +1023,7 @@ document.addEventListener("paste", async (e) => {
   e.preventDefault();
 
   try {
-    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
+    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, MAX_TEXT_CHARS);
     const dataUrl = await compressPhoto(file);
     const sent = await sendPayload({
       text: caption,
@@ -825,7 +1032,7 @@ document.addEventListener("paste", async (e) => {
     });
     if (sent) msgInputEl.value = "";
   } catch (err) {
-    showChatNotice(err.message || "Не удалось отправить скриншот");
+    showChatNotice(err.message || t("badScreenshot"));
   }
 });
 
@@ -840,7 +1047,7 @@ photoInputEl.addEventListener("change", async () => {
   if (!file) return;
 
   try {
-    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
+    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, MAX_TEXT_CHARS);
     const dataUrl = await compressPhoto(file);
     const sent = await sendPayload({
       text: caption,
@@ -849,7 +1056,7 @@ photoInputEl.addEventListener("change", async () => {
     });
     if (sent) msgInputEl.value = "";
   } catch (err) {
-    showChatNotice(err.message || "Не удалось подготовить фото");
+    showChatNotice(err.message || t("badImage"));
   }
 });
 
@@ -869,6 +1076,10 @@ themeBtns.forEach((btn) => {
   btn.addEventListener("click", () => applyTheme(btn.dataset.themeValue));
 });
 
+langBtns.forEach((btn) => {
+  btn.addEventListener("click", () => applyLanguage(btn.dataset.langValue));
+});
+
 accountBtn.addEventListener("click", async () => {
   authErrorEl.hidden = true;
   bioStatusEl.hidden = true;
@@ -884,7 +1095,7 @@ accountBtn.addEventListener("click", async () => {
       setAvatarElement(accountAvatarLabel, data.avatar, data.nick || lockedNick);
     }
   } catch (err) {
-    authErrorEl.textContent = err.message || "Не удалось загрузить профиль";
+    authErrorEl.textContent = err.message || t("profileLoadErr");
     authErrorEl.hidden = false;
   }
 });
@@ -921,11 +1132,11 @@ avatarInputEl.addEventListener("change", async () => {
     profileCache.set(auth.currentUser.uid, updated);
     setAvatarElement(accountAvatarLabel, avatar, lockedNick);
     refreshAvatarsForUid(auth.currentUser.uid, avatar, lockedNick);
-    bioStatusEl.textContent = "Аватар обновлён";
+    bioStatusEl.textContent = t("avatarUpdated");
     bioStatusEl.classList.add("is-ok");
     bioStatusEl.hidden = false;
   } catch (err) {
-    authErrorEl.textContent = err.message || "Не удалось обновить аватар";
+    authErrorEl.textContent = err.message || t("avatarUpdateErr");
     authErrorEl.hidden = false;
   }
 });
@@ -945,11 +1156,11 @@ removeAvatarBtn.addEventListener("click", async () => {
     profileCache.set(auth.currentUser.uid, updated);
     setAvatarElement(accountAvatarLabel, "", lockedNick);
     refreshAvatarsForUid(auth.currentUser.uid, "", lockedNick);
-    bioStatusEl.textContent = "Аватар удалён";
+    bioStatusEl.textContent = t("avatarRemoved");
     bioStatusEl.classList.add("is-ok");
     bioStatusEl.hidden = false;
   } catch (err) {
-    authErrorEl.textContent = err.message || "Не удалось убрать аватар";
+    authErrorEl.textContent = err.message || t("avatarRemoveErr");
     authErrorEl.hidden = false;
   }
 });
@@ -991,11 +1202,11 @@ bioForm.addEventListener("submit", async (e) => {
     });
     const currentCached = profileCache.get(auth.currentUser.uid) || {};
     profileCache.set(auth.currentUser.uid, { ...currentCached, bio });
-    bioStatusEl.textContent = "Описание сохранено";
+    bioStatusEl.textContent = t("bioSaved");
     bioStatusEl.classList.add("is-ok");
     bioStatusEl.hidden = false;
   } catch (err) {
-    authErrorEl.textContent = err.message || "Не удалось сохранить описание";
+    authErrorEl.textContent = err.message || t("bioSaveErr");
     authErrorEl.hidden = false;
   } finally {
     saveBioBtn.disabled = false;
@@ -1008,7 +1219,7 @@ logoutBtn.addEventListener("click", async () => {
     await signOut(auth);
     accountModal.hidden = true;
   } catch (err) {
-    authErrorEl.textContent = err.message || "Ошибка выхода";
+    authErrorEl.textContent = err.message || t("logoutErr");
     authErrorEl.hidden = false;
   }
 });
@@ -1030,10 +1241,10 @@ acceptCallBtn.addEventListener("click", () => {
 muteBtn.addEventListener("click", () => {
   if (!localStream) return;
   isMuted = !isMuted;
-  localStream.getAudioTracks().forEach((t) => {
-    t.enabled = !isMuted;
+  localStream.getAudioTracks().forEach((tr) => {
+    tr.enabled = !isMuted;
   });
-  muteBtn.textContent = isMuted ? "Мик: выкл" : "Мик: вкл";
+  muteBtn.textContent = isMuted ? t("micOff") : t("micOn");
 });
 
 hangupBtn.addEventListener("click", () => {
@@ -1055,7 +1266,7 @@ formEl.addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = msgInputEl.value.trim().replace(/\s+/g, " ");
   if (text.length < 2) {
-    showChatNotice("Слишком короткое сообщение");
+    showChatNotice(t("msgTooShort"));
     return;
   }
 
@@ -1063,7 +1274,7 @@ formEl.addEventListener("submit", async (e) => {
     const sent = await sendPayload({ text, kind: "text" });
     if (sent) msgInputEl.value = "";
   } catch (err) {
-    console.error("Ошибка отправки:", err);
+    console.error("Send error:", err);
   }
 });
 
