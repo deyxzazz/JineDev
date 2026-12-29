@@ -68,8 +68,16 @@ const accountBtn = document.getElementById("account-btn");
 const closeAccountBtn = document.getElementById("close-account-btn");
 const accountNickLabel = document.getElementById("account-nick-label");
 const accountEmailLabel = document.getElementById("account-email-label");
+const bioForm = document.getElementById("bio-form");
+const bioInput = document.getElementById("bio-input");
 const logoutBtn = document.getElementById("logout-btn");
 const authErrorEl = document.getElementById("auth-error");
+
+const profileModal = document.getElementById("profile-modal");
+const closeProfileBtn = document.getElementById("close-profile-btn");
+const profileNickLabel = document.getElementById("profile-nick-label");
+const profileBioLabel = document.getElementById("profile-bio-label");
+const profileJoinedLabel = document.getElementById("profile-joined-label");
 
 const ROOM_MAP = {
   "# general": "general",
@@ -90,6 +98,7 @@ let lockedNick = "";
 let lastSentAt = 0;
 let lastSentText = "";
 let cleanupDoneForUid = "";
+const profileCache = new Map();
 
 function applyTheme(theme) {
   const next = theme === "light" ? "light" : "amoled";
@@ -123,6 +132,35 @@ function isSafeMediaUrl(value) {
   }
 }
 
+async function openProfile(uid, fallbackNick) {
+  if (!uid) return;
+  profileNickLabel.textContent = fallbackNick || "user";
+  profileBioLabel.textContent = "Загрузка...";
+  profileJoinedLabel.textContent = "";
+  profileModal.hidden = false;
+
+  let profile = profileCache.get(uid);
+  if (!profile) {
+    try {
+      const snap = await get(ref(db, `users/${uid}`));
+      if (snap.exists()) {
+        profile = snap.val();
+        profileCache.set(uid, profile);
+      }
+    } catch (err) {
+      console.error("Ошибка загрузки профиля:", err);
+    }
+  }
+
+  profileNickLabel.textContent = (profile && profile.nick) || fallbackNick || "user";
+  profileBioLabel.textContent = (profile && profile.bio && profile.bio.trim()) || "Описание не указано.";
+  if (profile && profile.createdAt) {
+    profileJoinedLabel.textContent = new Date(profile.createdAt).toLocaleDateString("ru-RU");
+  } else {
+    profileJoinedLabel.textContent = "—";
+  }
+}
+
 function renderMessage(data) {
   if (!data) return;
   const hasText = typeof data.text === "string" && data.text.length > 0;
@@ -136,9 +174,11 @@ function renderMessage(data) {
   const meta = document.createElement("div");
   meta.className = "message-meta";
 
-  const userSpan = document.createElement("span");
-  userSpan.className = "message-user";
-  userSpan.textContent = data.user || "user";
+  const userBtn = document.createElement("button");
+  userBtn.type = "button";
+  userBtn.className = "message-user-btn";
+  userBtn.textContent = data.user || "user";
+  userBtn.addEventListener("click", () => openProfile(data.uid, data.user));
 
   const timeSpan = document.createElement("span");
   if (data.time) {
@@ -148,7 +188,7 @@ function renderMessage(data) {
     });
   }
 
-  meta.appendChild(userSpan);
+  meta.appendChild(userBtn);
   meta.appendChild(timeSpan);
   card.appendChild(meta);
 
@@ -376,6 +416,34 @@ accountModal.addEventListener("click", (e) => {
   if (e.target === accountModal) accountModal.hidden = true;
 });
 
+closeProfileBtn.addEventListener("click", () => {
+  profileModal.hidden = true;
+});
+
+profileModal.addEventListener("click", (e) => {
+  if (e.target === profileModal) profileModal.hidden = true;
+});
+
+bioForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!auth.currentUser) return;
+  authErrorEl.hidden = true;
+
+  const bio = bioInput.value.trim().slice(0, 160);
+  try {
+    await update(ref(db, `users/${auth.currentUser.uid}`), {
+      bio,
+      lastLogin: Date.now()
+    });
+    const currentCached = profileCache.get(auth.currentUser.uid) || {};
+    profileCache.set(auth.currentUser.uid, { ...currentCached, bio });
+    accountModal.hidden = true;
+  } catch (err) {
+    authErrorEl.textContent = err.message || "Не удалось сохранить описание";
+    authErrorEl.hidden = false;
+  }
+});
+
 logoutBtn.addEventListener("click", async () => {
   try {
     await signOut(auth);
@@ -425,20 +493,31 @@ onAuthStateChanged(auth, async (user) => {
 
     if (existing && existing.nick) {
       lockedNick = existing.nick;
-      await update(userRef, {
+      const patch = {
         email: user.email || existing.email || "",
         provider: "google.com",
         lastLogin: Date.now()
-      });
+      };
+      if (typeof existing.bio !== "string") {
+        patch.bio = "";
+      }
+      await update(userRef, patch);
+      bioInput.value = existing.bio || "";
+      profileCache.set(user.uid, { ...existing, ...patch });
     } else {
       lockedNick = emailToNick(user.email);
-      await update(userRef, {
+      const createdAt = Date.now();
+      const profileData = {
         email: user.email || "",
         nick: lockedNick,
+        bio: "",
         provider: "google.com",
-        createdAt: Date.now(),
-        lastLogin: Date.now()
-      });
+        createdAt,
+        lastLogin: createdAt
+      };
+      await update(userRef, profileData);
+      bioInput.value = "";
+      profileCache.set(user.uid, profileData);
     }
 
     accountNickLabel.textContent = lockedNick;
@@ -451,6 +530,7 @@ onAuthStateChanged(auth, async (user) => {
     isReady = false;
     lockedNick = "";
     cleanupDoneForUid = "";
+    profileCache.clear();
     if (currentQuery) {
       off(currentQuery);
       currentQuery = null;
