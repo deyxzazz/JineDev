@@ -162,9 +162,19 @@ html, body {
   margin-bottom: 3px;
 }
 
-.message-user {
+.message-user,
+.message-user-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
   font-weight: 600;
   color: var(--text);
+  cursor: pointer;
+}
+
+.message-user-btn:hover {
+  text-decoration: underline;
 }
 
 .message-text {
@@ -211,6 +221,12 @@ html, body {
 .input:focus,
 #message-input:focus {
   border-color: var(--accent);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 70px;
+  font-family: inherit;
 }
 
 .btn-primary,
@@ -330,6 +346,18 @@ html, body {
   flex-direction: column;
   gap: 12px;
   margin-top: 12px;
+}
+
+.profile-bio {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.muted-text {
+  font-size: 0.84rem;
+  color: var(--muted);
 }
 
 .theme-switch {
