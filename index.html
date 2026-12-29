@@ -108,8 +108,37 @@
         <span>Google-аккаунт</span>
         <strong id="account-email-label"></strong>
       </div>
+      <form id="bio-form" class="auth-form">
+        <div class="setting-row">
+          <label for="bio-input">Описание профиля</label>
+          <textarea id="bio-input" class="input textarea" rows="3" maxlength="160" placeholder="Пара слов о себе..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary">Сохранить описание</button>
+      </form>
       <button type="button" class="btn-ghost" id="logout-btn">Выйти</button>
       <div class="auth-error" id="auth-error" hidden></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="profile-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <div class="modal-header">
+        <h2 id="profile-title">Профиль</h2>
+        <button type="button" class="btn-ghost" id="close-profile-btn">Закрыть</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Ник</span>
+        <strong id="profile-nick-label"></strong>
+      </div>
+      <div class="setting-row">
+        <span>Описание</span>
+        <p class="profile-bio" id="profile-bio-label"></p>
+      </div>
+      <div class="setting-row">
+        <span>В чате с</span>
+        <span class="muted-text" id="profile-joined-label"></span>
+      </div>
     </div>
   </div>
 
