@@ -27,6 +27,7 @@ const messagesEl = document.getElementById("messages");
 const formEl = document.getElementById("chat-form");
 const msgInputEl = document.getElementById("message-input");
 const userInputEl = document.getElementById("username-input");
+const roomTitleEl = document.getElementById("active-room-title");
 const chips = Array.from(document.querySelectorAll(".chip"));
 
 const ROOM_MAP = {
@@ -101,7 +102,9 @@ chips.forEach((chip) => {
   chip.addEventListener("click", () => {
     chips.forEach((c) => c.classList.remove("is-active"));
     chip.classList.add("is-active");
-    const room = ROOM_MAP[chip.textContent.trim()] || "general";
+    const roomName = chip.querySelector(".chip-name").textContent.trim();
+    const room = ROOM_MAP[roomName] || "general";
+    roomTitleEl.textContent = roomName;
     subscribeRoom(room);
   });
 });
