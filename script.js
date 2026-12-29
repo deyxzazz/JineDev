@@ -12,7 +12,10 @@ import {
   get,
   push,
   update,
+  remove,
   query,
+  orderByChild,
+  endAt,
   limitToLast,
   onChildAdded,
   off
@@ -66,7 +69,10 @@ const ROOM_MAP = {
   "# off-topic": "off-topic"
 };
 
+const ROOMS = Object.values(ROOM_MAP);
 const COOLDOWN_MS = 2000;
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const ADMIN_UIDS = new Set(["ВАШ_FIREBASE_UID"]);
 
 let currentRoom = "general";
 let currentQuery = null;
@@ -74,6 +80,7 @@ let isReady = false;
 let lockedNick = "";
 let lastSentAt = 0;
 let lastSentText = "";
+let cleanupDoneForUid = "";
 
 function applyTheme(theme) {
   const next = theme === "light" ? "light" : "amoled";
@@ -145,6 +152,34 @@ function subscribeRoom(room) {
   onChildAdded(currentQuery, (snapshot) => {
     renderMessage(snapshot.val());
   });
+}
+
+async function cleanupOldMessages(user) {
+  if (!user || !ADMIN_UIDS.has(user.uid)) return;
+  if (cleanupDoneForUid === user.uid) return;
+  cleanupDoneForUid = user.uid;
+
+  const cutoff = Date.now() - MAX_AGE_MS;
+
+  for (const room of ROOMS) {
+    try {
+      const oldQuery = query(
+        ref(db, `messages/${room}`),
+        orderByChild("time"),
+        endAt(cutoff)
+      );
+      const snap = await get(oldQuery);
+      if (!snap.exists()) continue;
+
+      const tasks = [];
+      snap.forEach((child) => {
+        tasks.push(remove(ref(db, `messages/${room}/${child.key}`)));
+      });
+      await Promise.all(tasks);
+    } catch (err) {
+      console.error(`Ошибка автоочистки ${room}:`, err);
+    }
+  }
 }
 
 applyTheme(localStorage.getItem("jinedev_theme") || "amoled");
@@ -281,9 +316,11 @@ onAuthStateChanged(auth, async (user) => {
     authStatusEl.textContent = lockedNick;
 
     subscribeRoom(currentRoom);
+    cleanupOldMessages(user);
   } else {
     isReady = false;
     lockedNick = "";
+    cleanupDoneForUid = "";
     if (currentQuery) {
       off(currentQuery);
       currentQuery = null;
