@@ -1,560 +1,1071 @@
-:root[data-theme="amoled"] {
-  --bg: #000000;
-  --panel: #000000;
-  --panel-2: #111111;
-  --border: #222222;
-  --text: #eaeaea;
-  --muted: #888888;
-  --accent: #ffffff;
-  --accent-text: #000000;
-  --mine-bg: #1a1a1a;
-  --danger: #ef4444;
-  --ok: #22c55e;
-}
-
-:root[data-theme="light"] {
-  --bg: #ffffff;
-  --panel: #ffffff;
-  --panel-2: #f4f4f5;
-  --border: #e4e4e7;
-  --text: #111111;
-  --muted: #666666;
-  --accent: #111111;
-  --accent-text: #ffffff;
-  --mine-bg: #eaeaea;
-  --danger: #dc2626;
-  --ok: #16a34a;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-html, body {
-  height: 100%;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-
-.auth-gate[hidden],
-.app-shell[hidden] {
-  display: none;
-}
-
-.auth-gate {
-  height: 100vh;
-  height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-}
-
-.auth-gate-card {
-  width: 100%;
-  max-width: 340px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  text-align: center;
-}
-
-.auth-gate-card h1 {
-  font-size: 1.25rem;
-}
-
-.auth-gate-card p {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.app-shell {
-  display: grid;
-  grid-template-columns: 1fr 260px;
-  height: 100vh;
-  height: 100dvh;
-  width: 100%;
-}
-
-.chat-panel {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  background: var(--panel);
-  border-right: 1px solid var(--border);
-}
-
-.chat-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.header-actions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.chat-room-name {
-  font-size: 0.95rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.auth-status {
-  font-size: 0.82rem;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.auth-status.is-ok {
-  color: var(--ok);
-}
-
-.messages-area {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.message {
-  max-width: 75%;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-}
-
-.message.mine {
-  align-self: flex-end;
-  background: var(--mine-bg);
-}
-
-.message-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.75rem;
-  color: var(--muted);
-  margin-bottom: 4px;
-}
-
-.message-author {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.message-avatar {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: inline-grid;
-  place-items: center;
-  font-size: 0.7rem;
-  font-weight: 700;
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--border);
-  cursor: pointer;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.message-avatar img,
-.profile-avatar-lg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
-  display: block;
-}
-
-.message-user,
-.message-user-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  font-weight: 600;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.message-user-btn:hover {
-  text-decoration: underline;
-}
-
-.message-text {
-  font-size: 0.92rem;
-  line-height: 1.4;
-  word-break: break-word;
-}
-
-.message-media {
-  display: block;
-  max-width: 100%;
-  max-height: 360px;
-  width: auto;
-  border-radius: 8px;
-  margin-top: 6px;
-  object-fit: contain;
-  background: var(--panel);
-}
-
-.chat-form {
-  display: flex;
-  gap: 8px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.input,
-#message-input {
-  width: 100%;
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 9px 12px;
-  font-size: 0.92rem;
-  outline: none;
-}
-
-#message-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.input:focus,
-#message-input:focus {
-  border-color: var(--accent);
-}
-
-.textarea {
-  resize: vertical;
-  min-height: 70px;
-  font-family: inherit;
-}
-
-.btn-primary,
-.btn-ghost,
-.theme-btn {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 9px 12px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  background: var(--panel-2);
-  color: var(--text);
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent);
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-.btn-danger {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  background: var(--panel);
-}
-
-.sidebar-top {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.brand-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.channels {
-  display: flex;
-  flex-direction: column;
-  padding: 8px;
-  gap: 4px;
-  overflow-y: auto;
-}
-
-.chip {
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 9px 12px;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.chip:hover {
-  background: var(--panel-2);
-  color: var(--text);
-}
-
-.chip.is-active {
-  background: var(--panel-2);
-  color: var(--text);
-  border-color: var(--border);
-  font-weight: 600;
-}
-
-.voice-box {
-  margin-top: auto;
-  border-top: 1px solid var(--border);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.voice-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.voice-select,
-.voice-uid {
-  padding: 7px 9px;
-  font-size: 0.82rem;
-}
-
-.voice-status {
-  font-size: 0.78rem;
-  color: var(--muted);
-  word-break: break-word;
-}
-
-.voice-status.is-ringing {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.voice-status.is-live {
-  color: var(--ok);
-  font-weight: 600;
-}
-
-.voice-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.voice-actions .btn-primary,
-.voice-actions .btn-ghost {
-  width: 100%;
-  padding: 7px 8px;
-  font-size: 0.78rem;
-}
-
-.modal-backdrop[hidden] {
-  display: none;
-}
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  z-index: 20;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 360px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.modal-header h2 {
-  font-size: 1rem;
-}
-
-.profile-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.profile-avatar-lg {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  display: inline-grid;
-  place-items: center;
-  font-size: 1.15rem;
-  font-weight: 700;
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.avatar-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-
-.setting-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.88rem;
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.profile-bio {
-  font-size: 0.9rem;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.muted-text {
-  font-size: 0.84rem;
-  color: var(--muted);
-}
-
-.theme-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.theme-btn.is-active {
-  background: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent);
-  font-weight: 600;
-}
-
-.auth-error {
-  font-size: 0.82rem;
-  color: var(--danger);
-}
-
-@media (max-width: 760px) {
-  .app-shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-
-  .sidebar {
-    order: -1;
-    height: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .sidebar-top {
-    padding: 10px 12px;
-  }
-
-  .channels {
-    flex-direction: row;
-    overflow-x: auto;
-    padding: 6px 8px;
-  }
-
-  .chip {
-    width: auto;
-    flex-shrink: 0;
-    padding: 7px 12px;
-  }
-
-  .voice-box {
-    margin-top: 0;
-    padding: 8px 10px;
-  }
-
-  .chat-panel {
-    border-right: none;
-  }
-
-  .auth-status {
-    display: none;
-  }
-
-  .message {
-    max-width: 86%;
-  }
-
-  .input,
-  #message-input {
-    font-size: 16px;
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getDatabase,
+  ref,
+  get,
+  set,
+  push,
+  update,
+  remove,
+  query,
+  orderByChild,
+  endAt,
+  limitToLast,
+  onChildAdded,
+  onValue,
+  off
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBLgOK-tUwew6_byNCY8i3kMaCCTmb4ZH4",
+  authDomain: "public-chat-4a890.firebaseapp.com",
+  databaseURL: "https://public-chat-4a890-default-rtdb.firebaseio.com",
+  projectId: "public-chat-4a890",
+  storageBucket: "public-chat-4a890.firebasestorage.app",
+  messagingSenderId: "493077549210",
+  appId: "1:493077549210:web:4401479a2bced98f4a4f23",
+  measurementId: "G-QMRS5QHHW8"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+const db = getDatabase(app);
+
+const root = document.documentElement;
+const authGate = document.getElementById("auth-gate");
+const appShell = document.getElementById("app-shell");
+const googleLoginBtn = document.getElementById("google-login-btn");
+const gateErrorEl = document.getElementById("gate-error");
+
+const messagesEl = document.getElementById("messages");
+const formEl = document.getElementById("chat-form");
+const msgInputEl = document.getElementById("message-input");
+const photoInputEl = document.getElementById("photo-input");
+const photoBtn = document.getElementById("photo-btn");
+const gifBtn = document.getElementById("gif-btn");
+const roomTitleEl = document.getElementById("active-room-title");
+const authStatusEl = document.getElementById("auth-status");
+const chips = Array.from(document.querySelectorAll(".chip"));
+
+const gifModal = document.getElementById("gif-modal");
+const closeGifBtn = document.getElementById("close-gif-btn");
+const gifForm = document.getElementById("gif-form");
+const gifUrlInput = document.getElementById("gif-url-input");
+
+const settingsModal = document.getElementById("settings-modal");
+const settingsBtn = document.getElementById("settings-btn");
+const closeSettingsBtn = document.getElementById("close-settings-btn");
+const themeBtns = Array.from(document.querySelectorAll("[data-theme-value]"));
+
+const accountModal = document.getElementById("account-modal");
+const accountBtn = document.getElementById("account-btn");
+const closeAccountBtn = document.getElementById("close-account-btn");
+const accountAvatarLabel = document.getElementById("account-avatar-label");
+const accountNickLabel = document.getElementById("account-nick-label");
+const accountEmailLabel = document.getElementById("account-email-label");
+const avatarInputEl = document.getElementById("avatar-input");
+const avatarBtn = document.getElementById("avatar-btn");
+const removeAvatarBtn = document.getElementById("remove-avatar-btn");
+const bioForm = document.getElementById("bio-form");
+const bioInput = document.getElementById("bio-input");
+const saveBioBtn = document.getElementById("save-bio-btn");
+const bioStatusEl = document.getElementById("bio-status");
+const openMyProfileBtn = document.getElementById("open-my-profile-btn");
+const logoutBtn = document.getElementById("logout-btn");
+const authErrorEl = document.getElementById("auth-error");
+
+const profileModal = document.getElementById("profile-modal");
+const closeProfileBtn = document.getElementById("close-profile-btn");
+const profileAvatarLabel = document.getElementById("profile-avatar-label");
+const profileNickLabel = document.getElementById("profile-nick-label");
+const profileBioLabel = document.getElementById("profile-bio-label");
+const profileJoinedLabel = document.getElementById("profile-joined-label");
+const profileCallBtn = document.getElementById("profile-call-btn");
+
+const voicePeerSelect = document.getElementById("voice-peer-select");
+const voiceUidInput = document.getElementById("voice-uid-input");
+const voiceStatusEl = document.getElementById("voice-status");
+const callBtn = document.getElementById("call-btn");
+const acceptCallBtn = document.getElementById("accept-call-btn");
+const muteBtn = document.getElementById("mute-btn");
+const hangupBtn = document.getElementById("hangup-btn");
+const remoteAudioEl = document.getElementById("remote-audio");
+
+const ROOM_MAP = {
+  "# general": "general",
+  "# summer": "summer",
+  "# off-topic": "off-topic"
+};
+
+const ROOMS = Object.values(ROOM_MAP);
+const COOLDOWN_MS = 2000;
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_IMAGE_CHARS = 350000;
+const MAX_AVATAR_CHARS = 160000;
+const ADMIN_UIDS = new Set(["ВАШ_FIREBASE_UID"]);
+const RTC_CONFIG = {
+  iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+};
+
+let currentRoom = "general";
+let currentQuery = null;
+let isReady = false;
+let lockedNick = "";
+let lastSentAt = 0;
+let lastSentText = "";
+let cleanupDoneForUid = "";
+let activeProfileUid = "";
+const profileCache = new Map();
+const avatarListeners = new Map();
+const knownPeers = new Map();
+
+let pc = null;
+let localStream = null;
+let isMuted = false;
+let activePeerUid = "";
+let incomingCallData = null;
+let callBoxRef = null;
+let remoteCandidatesRef = null;
+let outgoingAnswerRef = null;
+let outgoingCandidatesRef = null;
+let pendingRemoteCandidates = [];
+
+function applyTheme(theme) {
+  const next = theme === "light" ? "light" : "amoled";
+  root.setAttribute("data-theme", next);
+  localStorage.setItem("jinedev_theme", next);
+  themeBtns.forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.themeValue === next);
+  });
+}
+
+function emailToNick(email) {
+  if (!email) return "user";
+  const raw = email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "");
+  return (raw || "user").slice(0, 30);
+}
+
+function initialFromNick(nick) {
+  const clean = (nick || "U").trim();
+  return (clean[0] || "U").toUpperCase();
+}
+
+function isSafeAvatar(value) {
+  return typeof value === "string" && value.startsWith("data:image/") && value.length <= MAX_AVATAR_CHARS;
+}
+
+function setAvatarElement(el, avatarData, nick) {
+  el.innerHTML = "";
+  if (isSafeAvatar(avatarData)) {
+    const img = document.createElement("img");
+    img.src = avatarData;
+    img.alt = nick || "Аватар";
+    el.appendChild(img);
+  } else {
+    el.textContent = initialFromNick(nick);
   }
 }
+
+function registerAvatarElement(uid, nick, el) {
+  if (!uid) return;
+  let setEl = avatarListeners.get(uid);
+  if (!setEl) {
+    setEl = new Set();
+    avatarListeners.set(uid, setEl);
+  }
+  setEl.add({ el, nick });
+
+  const cached = profileCache.get(uid);
+  if (cached) {
+    setAvatarElement(el, cached.avatar, cached.nick || nick);
+    return;
+  }
+
+  get(ref(db, `users/${uid}`))
+    .then((snap) => {
+      if (!snap.exists()) return;
+      const data = snap.val();
+      profileCache.set(uid, data);
+      refreshAvatarsForUid(uid, data.avatar, data.nick || nick);
+    })
+    .catch(() => {});
+}
+
+function refreshAvatarsForUid(uid, avatarData, nick) {
+  const setEl = avatarListeners.get(uid);
+  if (!setEl) return;
+  setEl.forEach((entry) => {
+    setAvatarElement(entry.el, avatarData, nick || entry.nick);
+  });
+}
+
+function registerPeer(uid, nick) {
+  if (!uid || !auth.currentUser || uid === auth.currentUser.uid) return;
+  if (knownPeers.get(uid) === nick) return;
+  knownPeers.set(uid, nick || uid);
+
+  const selected = voicePeerSelect.value;
+  voicePeerSelect.innerHTML = '<option value="">Выбрать из чата...</option>';
+  knownPeers.forEach((peerNick, peerUid) => {
+    const opt = document.createElement("option");
+    opt.value = peerUid;
+    opt.textContent = `${peerNick} (${peerUid.slice(0, 6)})`;
+    voicePeerSelect.appendChild(opt);
+  });
+  if (selected && knownPeers.has(selected)) {
+    voicePeerSelect.value = selected;
+  }
+}
+
+function setVoiceStatus(text, mode = "idle") {
+  voiceStatusEl.textContent = text;
+  voiceStatusEl.classList.remove("is-ringing", "is-live");
+  if (mode === "ringing") voiceStatusEl.classList.add("is-ringing");
+  if (mode === "live") voiceStatusEl.classList.add("is-live");
+}
+
+function getTargetPeerUid() {
+  return (voiceUidInput.value || voicePeerSelect.value || "").trim();
+}
+
+function showChatNotice(text) {
+  msgInputEl.setCustomValidity(text);
+  msgInputEl.reportValidity();
+  setTimeout(() => msgInputEl.setCustomValidity(""), 1800);
+}
+
+function isSafeMediaUrl(value) {
+  if (typeof value !== "string") return false;
+  if (value.startsWith("data:image/")) return value.length <= MAX_IMAGE_CHARS;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+async function openProfile(uid, fallbackNick) {
+  if (!uid) return;
+  activeProfileUid = uid;
+  const startNick = fallbackNick || "user";
+  setAvatarElement(profileAvatarLabel, "", startNick);
+  profileNickLabel.textContent = startNick;
+  profileBioLabel.textContent = "Загрузка...";
+  profileJoinedLabel.textContent = "";
+  profileCallBtn.hidden = Boolean(auth.currentUser && auth.currentUser.uid === uid);
+  profileModal.hidden = false;
+
+  let profile = profileCache.get(uid);
+  if (!profile) {
+    try {
+      const snap = await get(ref(db, `users/${uid}`));
+      if (snap.exists()) {
+        profile = snap.val();
+        profileCache.set(uid, profile);
+      }
+    } catch (err) {
+      console.error("Ошибка загрузки профиля:", err);
+    }
+  }
+
+  const resolvedNick = (profile && profile.nick) || startNick;
+  setAvatarElement(profileAvatarLabel, profile && profile.avatar, resolvedNick);
+  profileNickLabel.textContent = resolvedNick;
+  profileBioLabel.textContent = (profile && profile.bio && profile.bio.trim()) || "Описание не указано.";
+  if (profile && profile.createdAt) {
+    profileJoinedLabel.textContent = new Date(profile.createdAt).toLocaleDateString("ru-RU");
+  } else {
+    profileJoinedLabel.textContent = "—";
+  }
+}
+
+function renderMessage(data) {
+  if (!data) return;
+  const hasText = typeof data.text === "string" && data.text.length > 0;
+  const hasImage = isSafeMediaUrl(data.image);
+  if (!hasText && !hasImage) return;
+
+  registerPeer(data.uid, data.user);
+
+  const isMine = auth.currentUser && data.uid === auth.currentUser.uid;
+  const card = document.createElement("div");
+  card.className = "message" + (isMine ? " mine" : "");
+
+  const meta = document.createElement("div");
+  meta.className = "message-meta";
+
+  const authorWrap = document.createElement("div");
+  authorWrap.className = "message-author";
+
+  const avatar = document.createElement("button");
+  avatar.type = "button";
+  avatar.className = "message-avatar";
+  avatar.textContent = initialFromNick(data.user);
+  avatar.title = `Профиль ${data.user || "user"}`;
+  avatar.addEventListener("click", () => openProfile(data.uid, data.user));
+  registerAvatarElement(data.uid, data.user, avatar);
+
+  const userBtn = document.createElement("button");
+  userBtn.type = "button";
+  userBtn.className = "message-user-btn";
+  userBtn.textContent = data.user || "user";
+  userBtn.addEventListener("click", () => openProfile(data.uid, data.user));
+
+  authorWrap.appendChild(avatar);
+  authorWrap.appendChild(userBtn);
+
+  const timeSpan = document.createElement("span");
+  if (data.time) {
+    timeSpan.textContent = new Date(data.time).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  meta.appendChild(authorWrap);
+  meta.appendChild(timeSpan);
+  card.appendChild(meta);
+
+  if (hasText) {
+    const textDiv = document.createElement("div");
+    textDiv.className = "message-text";
+    textDiv.textContent = data.text;
+    card.appendChild(textDiv);
+  }
+
+  if (hasImage) {
+    const img = document.createElement("img");
+    img.className = "message-media";
+    img.src = data.image;
+    img.alt = data.kind === "gif" ? "GIF" : "Фото";
+    img.loading = "lazy";
+    card.appendChild(img);
+  }
+
+  messagesEl.appendChild(card);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function subscribeRoom(room) {
+  if (!isReady) return;
+  if (currentQuery) {
+    off(currentQuery);
+  }
+  currentRoom = room;
+  messagesEl.innerHTML = "";
+  avatarListeners.clear();
+
+  const roomRef = ref(db, `messages/${room}`);
+  currentQuery = query(roomRef, limitToLast(100));
+
+  onChildAdded(currentQuery, (snapshot) => {
+    renderMessage(snapshot.val());
+  });
+}
+
+async function ensureMicStream() {
+  if (localStream) return localStream;
+  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  isMuted = false;
+  muteBtn.textContent = "Мик: вкл";
+  return localStream;
+}
+
+function cleanupPeerConnection() {
+  if (outgoingAnswerRef) {
+    off(outgoingAnswerRef);
+    outgoingAnswerRef = null;
+  }
+  if (outgoingCandidatesRef) {
+    off(outgoingCandidatesRef);
+    outgoingCandidatesRef = null;
+  }
+  if (remoteCandidatesRef) {
+    off(remoteCandidatesRef);
+    remoteCandidatesRef = null;
+  }
+  pendingRemoteCandidates = [];
+
+  if (pc) {
+    pc.ontrack = null;
+    pc.onicecandidate = null;
+    pc.onconnectionstatechange = null;
+    pc.close();
+    pc = null;
+  }
+  if (localStream) {
+    localStream.getTracks().forEach((t) => t.stop());
+    localStream = null;
+  }
+  remoteAudioEl.srcObject = null;
+  isMuted = false;
+  activePeerUid = "";
+  incomingCallData = null;
+
+  callBtn.disabled = false;
+  acceptCallBtn.hidden = true;
+  muteBtn.disabled = true;
+  muteBtn.textContent = "Мик: вкл";
+  hangupBtn.disabled = true;
+  setVoiceStatus("Офлайн", "idle");
+}
+
+async function hangupCall(notifyPeer = true) {
+  const me = auth.currentUser;
+  const peer = activePeerUid || (incomingCallData && incomingCallData.fromUid);
+  cleanupPeerConnection();
+
+  if (!notifyPeer || !me) return;
+  try {
+    await remove(ref(db, `calls/${me.uid}/offer`));
+    await remove(ref(db, `calls/${me.uid}/candidates/${peer || me.uid}`));
+    if (peer) {
+      await remove(ref(db, `calls/${peer}/answer`));
+      await remove(ref(db, `calls/${peer}/candidates/${me.uid}`));
+    }
+  } catch {}
+}
+
+function createPeerConnection(remoteUid) {
+  const conn = new RTCPeerConnection(RTC_CONFIG);
+
+  conn.ontrack = (event) => {
+    const [stream] = event.streams;
+    if (stream) {
+      remoteAudioEl.srcObject = stream;
+    }
+  };
+
+  conn.onicecandidate = async (event) => {
+    if (!event.candidate || !auth.currentUser || !remoteUid) return;
+    try {
+      const candRef = ref(db, `calls/${remoteUid}/candidates/${auth.currentUser.uid}`);
+      await push(candRef, event.candidate.toJSON());
+    } catch {}
+  };
+
+  conn.onconnectionstatechange = () => {
+    if (conn.connectionState === "connected") {
+      setVoiceStatus("В звонке", "live");
+    } else if (conn.connectionState === "disconnected" || conn.connectionState === "failed") {
+      hangupCall(false);
+    }
+  };
+
+  return conn;
+}
+
+async function startCallTo(targetUid) {
+  const me = auth.currentUser;
+  if (!me || !targetUid || targetUid === me.uid) {
+    setVoiceStatus("Выбери другой UID", "idle");
+    return;
+  }
+
+  await hangupCall(false);
+  activePeerUid = targetUid;
+  callBtn.disabled = true;
+  hangupBtn.disabled = false;
+  setVoiceStatus("Запрос микрофона...", "ringing");
+
+  try {
+    const stream = await ensureMicStream();
+    pc = createPeerConnection(targetUid);
+    stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    await set(ref(db, `calls/${targetUid}/offer`), {
+      fromUid: me.uid,
+      fromNick: lockedNick || "user",
+      sdp: offer.sdp,
+      type: offer.type,
+      time: Date.now()
+    });
+
+    muteBtn.disabled = false;
+    setVoiceStatus("Звоним...", "ringing");
+
+    outgoingAnswerRef = ref(db, `calls/${me.uid}/answer`);
+    onValue(outgoingAnswerRef, async (snap) => {
+      const ans = snap.val();
+      if (!ans || !pc || pc.currentRemoteDescription) return;
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription({ type: ans.type, sdp: ans.sdp }));
+        for (const cand of pendingRemoteCandidates) {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        }
+        pendingRemoteCandidates = [];
+        setVoiceStatus("Соединение...", "live");
+      } catch (err) {
+        console.error("Ошибка answer:", err);
+      }
+    });
+
+    outgoingCandidatesRef = ref(db, `calls/${me.uid}/candidates/${targetUid}`);
+    onChildAdded(outgoingCandidatesRef, async (snap) => {
+      const cand = snap.val();
+      if (!cand) return;
+      if (pc && pc.remoteDescription) {
+        await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      } else {
+        pendingRemoteCandidates.push(cand);
+      }
+    });
+  } catch (err) {
+    setVoiceStatus("Нет доступа к мику", "idle");
+    cleanupPeerConnection();
+  }
+}
+
+async function acceptIncomingCall() {
+  const me = auth.currentUser;
+  if (!me || !incomingCallData) return;
+
+  const callerUid = incomingCallData.fromUid;
+  const offerData = incomingCallData;
+  activePeerUid = callerUid;
+  acceptCallBtn.hidden = true;
+  callBtn.disabled = true;
+  hangupBtn.disabled = false;
+
+  try {
+    const stream = await ensureMicStream();
+    pc = createPeerConnection(callerUid);
+    stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+    await pc.setRemoteDescription(new RTCSessionDescription({
+      type: offerData.type,
+      sdp: offerData.sdp
+    }));
+
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+
+    await set(ref(db, `calls/${callerUid}/answer`), {
+      fromUid: me.uid,
+      sdp: answer.sdp,
+      type: answer.type,
+      time: Date.now()
+    });
+
+    for (const cand of pendingRemoteCandidates) {
+      await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+    }
+    pendingRemoteCandidates = [];
+
+    remoteCandidatesRef = ref(db, `calls/${me.uid}/candidates/${callerUid}`);
+    onChildAdded(remoteCandidatesRef, async (snap) => {
+      const cand = snap.val();
+      if (!cand) return;
+      if (pc && pc.remoteDescription) {
+        await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      } else {
+        pendingRemoteCandidates.push(cand);
+      }
+    });
+
+    muteBtn.disabled = false;
+    setVoiceStatus(`В звонке с ${offerData.fromNick || callerUid.slice(0, 6)}`, "live");
+    await remove(ref(db, `calls/${me.uid}/offer`));
+  } catch (err) {
+    setVoiceStatus("Ошибка ответа", "idle");
+    cleanupPeerConnection();
+  }
+}
+
+function subscribeIncomingCalls(uid) {
+  if (callBoxRef) off(callBoxRef);
+  callBoxRef = ref(db, `calls/${uid}/offer`);
+
+  onValue(callBoxRef, (snap) => {
+    const data = snap.val();
+    if (!data || !data.fromUid || data.fromUid === uid) return;
+    if (pc) return;
+
+    incomingCallData = data;
+    acceptCallBtn.hidden = false;
+    hangupBtn.disabled = false;
+    setVoiceStatus(`Входящий: ${data.fromNick || data.fromUid.slice(0, 6)}`, "ringing");
+  });
+}
+
+async function compressAvatar(file) {
+  const bitmap = await createImageBitmap(file);
+  const size = 160;
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sx = Math.round((bitmap.width - side) / 2);
+  const sy = Math.round((bitmap.height - side) / 2);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
+  bitmap.close();
+
+  let quality = 0.78;
+  let dataUrl = canvas.toDataURL("image/jpeg", quality);
+  while (dataUrl.length > MAX_AVATAR_CHARS && quality > 0.35) {
+    quality -= 0.1;
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+  }
+  if (dataUrl.length > MAX_AVATAR_CHARS) {
+    throw new Error("Аватар слишком тяжёлый даже после сжатия");
+  }
+  return dataUrl;
+}
+
+async function compressPhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  const maxSide = 720;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+
+  let quality = 0.72;
+  let dataUrl = canvas.toDataURL("image/jpeg", quality);
+  while (dataUrl.length > MAX_IMAGE_CHARS && quality > 0.35) {
+    quality -= 0.1;
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+  }
+  if (dataUrl.length > MAX_IMAGE_CHARS) {
+    throw new Error("Фото слишком большое даже после сжатия");
+  }
+  return dataUrl;
+}
+
+async function sendPayload(payload) {
+  if (!isReady || !auth.currentUser || !lockedNick) return false;
+
+  const now = Date.now();
+  if (now - lastSentAt < COOLDOWN_MS) {
+    showChatNotice("Подожди пару секунд перед отправкой");
+    return false;
+  }
+
+  const dedupeKey = payload.image ? `${payload.kind}:${payload.image.slice(0, 80)}` : payload.text.toLowerCase();
+  if (dedupeKey && dedupeKey === lastSentText) {
+    showChatNotice("Не отправляй одинаковые сообщения подряд");
+    return false;
+  }
+
+  lastSentAt = now;
+  lastSentText = dedupeKey;
+
+  const roomRef = ref(db, `messages/${currentRoom}`);
+  await push(roomRef, {
+    uid: auth.currentUser.uid,
+    user: lockedNick,
+    text: payload.text || "",
+    image: payload.image || null,
+    kind: payload.kind || "text",
+    time: now
+  });
+  return true;
+}
+
+async function cleanupOldMessages(user) {
+  if (!user || !ADMIN_UIDS.has(user.uid)) return;
+  if (cleanupDoneForUid === user.uid) return;
+  cleanupDoneForUid = user.uid;
+
+  const cutoff = Date.now() - MAX_AGE_MS;
+
+  for (const room of ROOMS) {
+    try {
+      const oldQuery = query(
+        ref(db, `messages/${room}`),
+        orderByChild("time"),
+        endAt(cutoff)
+      );
+      const snap = await get(oldQuery);
+      if (!snap.exists()) continue;
+
+      const tasks = [];
+      snap.forEach((child) => {
+        tasks.push(remove(ref(db, `messages/${room}/${child.key}`)));
+      });
+      await Promise.all(tasks);
+    } catch (err) {
+      console.error(`Ошибка автоочистки ${room}:`, err);
+    }
+  }
+}
+
+applyTheme(localStorage.getItem("jinedev_theme") || "amoled");
+
+googleLoginBtn.addEventListener("click", async () => {
+  gateErrorEl.hidden = true;
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    gateErrorEl.textContent = err.message || "Ошибка входа через Google";
+    gateErrorEl.hidden = false;
+  }
+});
+
+photoBtn.addEventListener("click", () => {
+  if (!isReady) return;
+  photoInputEl.click();
+});
+
+photoInputEl.addEventListener("change", async () => {
+  const file = photoInputEl.files && photoInputEl.files[0];
+  photoInputEl.value = "";
+  if (!file) return;
+
+  try {
+    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
+    const dataUrl = await compressPhoto(file);
+    const sent = await sendPayload({
+      text: caption,
+      image: dataUrl,
+      kind: "image"
+    });
+    if (sent) msgInputEl.value = "";
+  } catch (err) {
+    showChatNotice(err.message || "Не удалось подготовить фото");
+  }
+});
+
+gifBtn.addEventListener("click", () => {
+  if (!isReady) return;
+  gifModal.hidden = false;
+  gifUrlInput.focus();
+});
+
+closeGifBtn.addEventListener("click", () => {
+  gifModal.hidden = true;
+});
+
+gifModal.addEventListener("click", (e) => {
+  if (e.target === gifModal) gifModal.hidden = true;
+});
+
+gifForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const url = gifUrlInput.value.trim();
+  if (!isSafeMediaUrl(url) || url.startsWith("data:")) {
+    showChatNotice("Нужна прямая https-ссылка на GIF");
+    return;
+  }
+
+  try {
+    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
+    const sent = await sendPayload({
+      text: caption,
+      image: url,
+      kind: "gif"
+    });
+    if (sent) {
+      msgInputEl.value = "";
+      gifForm.reset();
+      gifModal.hidden = true;
+    }
+  } catch (err) {
+    console.error("Ошибка отправки GIF:", err);
+  }
+});
+
+settingsBtn.addEventListener("click", () => {
+  settingsModal.hidden = false;
+});
+
+closeSettingsBtn.addEventListener("click", () => {
+  settingsModal.hidden = true;
+});
+
+settingsModal.addEventListener("click", (e) => {
+  if (e.target === settingsModal) settingsModal.hidden = true;
+});
+
+themeBtns.forEach((btn) => {
+  btn.addEventListener("click", () => applyTheme(btn.dataset.themeValue));
+});
+
+accountBtn.addEventListener("click", async () => {
+  authErrorEl.hidden = true;
+  bioStatusEl.hidden = true;
+  accountModal.hidden = false;
+
+  if (!auth.currentUser) return;
+  try {
+    const snap = await get(ref(db, `users/${auth.currentUser.uid}`));
+    if (snap.exists()) {
+      const data = snap.val();
+      profileCache.set(auth.currentUser.uid, data);
+      bioInput.value = data.bio || "";
+      setAvatarElement(accountAvatarLabel, data.avatar, data.nick || lockedNick);
+    }
+  } catch (err) {
+    authErrorEl.textContent = err.message || "Не удалось загрузить профиль";
+    authErrorEl.hidden = false;
+  }
+});
+
+closeAccountBtn.addEventListener("click", () => {
+  accountModal.hidden = true;
+});
+
+accountModal.addEventListener("click", (e) => {
+  if (e.target === accountModal) accountModal.hidden = true;
+});
+
+avatarBtn.addEventListener("click", () => {
+  if (!auth.currentUser) return;
+  avatarInputEl.click();
+});
+
+avatarInputEl.addEventListener("change", async () => {
+  const file = avatarInputEl.files && avatarInputEl.files[0];
+  avatarInputEl.value = "";
+  if (!file || !auth.currentUser) return;
+
+  authErrorEl.hidden = true;
+  bioStatusEl.hidden = true;
+
+  try {
+    const avatar = await compressAvatar(file);
+    await update(ref(db, `users/${auth.currentUser.uid}`), {
+      avatar,
+      lastLogin: Date.now()
+    });
+    const cached = profileCache.get(auth.currentUser.uid) || {};
+    const updated = { ...cached, avatar };
+    profileCache.set(auth.currentUser.uid, updated);
+    setAvatarElement(accountAvatarLabel, avatar, lockedNick);
+    refreshAvatarsForUid(auth.currentUser.uid, avatar, lockedNick);
+    bioStatusEl.textContent = "Аватар обновлён";
+    bioStatusEl.classList.add("is-ok");
+    bioStatusEl.hidden = false;
+  } catch (err) {
+    authErrorEl.textContent = err.message || "Не удалось обновить аватар";
+    authErrorEl.hidden = false;
+  }
+});
+
+removeAvatarBtn.addEventListener("click", async () => {
+  if (!auth.currentUser) return;
+  authErrorEl.hidden = true;
+  bioStatusEl.hidden = true;
+
+  try {
+    await update(ref(db, `users/${auth.currentUser.uid}`), {
+      avatar: "",
+      lastLogin: Date.now()
+    });
+    const cached = profileCache.get(auth.currentUser.uid) || {};
+    const updated = { ...cached, avatar: "" };
+    profileCache.set(auth.currentUser.uid, updated);
+    setAvatarElement(accountAvatarLabel, "", lockedNick);
+    refreshAvatarsForUid(auth.currentUser.uid, "", lockedNick);
+    bioStatusEl.textContent = "Аватар удалён";
+    bioStatusEl.classList.add("is-ok");
+    bioStatusEl.hidden = false;
+  } catch (err) {
+    authErrorEl.textContent = err.message || "Не удалось убрать аватар";
+    authErrorEl.hidden = false;
+  }
+});
+
+openMyProfileBtn.addEventListener("click", () => {
+  if (!auth.currentUser) return;
+  accountModal.hidden = true;
+  openProfile(auth.currentUser.uid, lockedNick);
+});
+
+closeProfileBtn.addEventListener("click", () => {
+  profileModal.hidden = true;
+});
+
+profileModal.addEventListener("click", (e) => {
+  if (e.target === profileModal) profileModal.hidden = true;
+});
+
+profileCallBtn.addEventListener("click", () => {
+  if (!activeProfileUid) return;
+  voiceUidInput.value = activeProfileUid;
+  profileModal.hidden = true;
+  startCallTo(activeProfileUid);
+});
+
+bioForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!auth.currentUser) return;
+  authErrorEl.hidden = true;
+  bioStatusEl.hidden = true;
+
+  const bio = bioInput.value.trim().slice(0, 160);
+  saveBioBtn.disabled = true;
+
+  try {
+    await update(ref(db, `users/${auth.currentUser.uid}`), {
+      bio,
+      lastLogin: Date.now()
+    });
+    const currentCached = profileCache.get(auth.currentUser.uid) || {};
+    profileCache.set(auth.currentUser.uid, { ...currentCached, bio });
+    bioStatusEl.textContent = "Описание сохранено";
+    bioStatusEl.classList.add("is-ok");
+    bioStatusEl.hidden = false;
+  } catch (err) {
+    authErrorEl.textContent = err.message || "Не удалось сохранить описание";
+    authErrorEl.hidden = false;
+  } finally {
+    saveBioBtn.disabled = false;
+  }
+});
+
+logoutBtn.addEventListener("click", async () => {
+  try {
+    await hangupCall(true);
+    await signOut(auth);
+    accountModal.hidden = true;
+  } catch (err) {
+    authErrorEl.textContent = err.message || "Ошибка выхода";
+    authErrorEl.hidden = false;
+  }
+});
+
+voicePeerSelect.addEventListener("change", () => {
+  if (voicePeerSelect.value) {
+    voiceUidInput.value = voicePeerSelect.value;
+  }
+});
+
+callBtn.addEventListener("click", () => {
+  startCallTo(getTargetPeerUid());
+});
+
+acceptCallBtn.addEventListener("click", () => {
+  acceptIncomingCall();
+});
+
+muteBtn.addEventListener("click", () => {
+  if (!localStream) return;
+  isMuted = !isMuted;
+  localStream.getAudioTracks().forEach((t) => {
+    t.enabled = !isMuted;
+  });
+  muteBtn.textContent = isMuted ? "Мик: выкл" : "Мик: вкл";
+});
+
+hangupBtn.addEventListener("click", () => {
+  hangupCall(true);
+});
+
+chips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    chips.forEach((c) => c.classList.remove("is-active"));
+    chip.classList.add("is-active");
+    const roomName = chip.querySelector(".chip-name").textContent.trim();
+    const room = ROOM_MAP[roomName] || "general";
+    roomTitleEl.textContent = roomName;
+    subscribeRoom(room);
+  });
+});
+
+formEl.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = msgInputEl.value.trim().replace(/\s+/g, " ");
+  if (text.length < 2) {
+    showChatNotice("Слишком короткое сообщение");
+    return;
+  }
+
+  try {
+    const sent = await sendPayload({ text, kind: "text" });
+    if (sent) msgInputEl.value = "";
+  } catch (err) {
+    console.error("Ошибка отправки:", err);
+  }
+});
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    isReady = true;
+    authGate.hidden = true;
+    appShell.hidden = false;
+
+    const userRef = ref(db, `users/${user.uid}`);
+    const snap = await get(userRef);
+    const existing = snap.exists() ? snap.val() : null;
+
+    if (existing && existing.nick) {
+      lockedNick = existing.nick;
+      const patch = {
+        email: user.email || existing.email || "",
+        provider: "google.com",
+        lastLogin: Date.now()
+      };
+      if (typeof existing.bio !== "string") patch.bio = "";
+      if (typeof existing.avatar !== "string") patch.avatar = "";
+      await update(userRef, patch);
+      const merged = { ...existing, ...patch };
+      bioInput.value = merged.bio || "";
+      profileCache.set(user.uid, merged);
+      setAvatarElement(accountAvatarLabel, merged.avatar, lockedNick);
+    } else {
+      lockedNick = emailToNick(user.email);
+      const createdAt = Date.now();
+      const profileData = {
+        email: user.email || "",
+        nick: lockedNick,
+        bio: "",
+        avatar: "",
+        provider: "google.com",
+        createdAt,
+        lastLogin: createdAt
+      };
+      await update(userRef, profileData);
+      bioInput.value = "";
+      profileCache.set(user.uid, profileData);
+      setAvatarElement(accountAvatarLabel, "", lockedNick);
+    }
+
+    accountNickLabel.textContent = lockedNick;
+    accountEmailLabel.textContent = user.email || "";
+    authStatusEl.textContent = lockedNick;
+
+    subscribeRoom(currentRoom);
+    subscribeIncomingCalls(user.uid);
+    cleanupOldMessages(user);
+  } else {
+    isReady = false;
+    lockedNick = "";
+    cleanupDoneForUid = "";
+    knownPeers.clear();
+    profileCache.clear();
+    avatarListeners.clear();
+    if (callBoxRef) {
+      off(callBoxRef);
+      callBoxRef = null;
+    }
+    cleanupPeerConnection();
+    if (currentQuery) {
+      off(currentQuery);
+      currentQuery = null;
+    }
+    messagesEl.innerHTML = "";
+    appShell.hidden = true;
+    authGate.hidden = false;
+  }
+});
