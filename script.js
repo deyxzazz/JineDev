@@ -52,7 +52,6 @@ const formEl = document.getElementById("chat-form");
 const msgInputEl = document.getElementById("message-input");
 const photoInputEl = document.getElementById("photo-input");
 const photoBtn = document.getElementById("photo-btn");
-const gifBtn = document.getElementById("gif-btn");
 const roomTitleEl = document.getElementById("active-room-title");
 const authStatusEl = document.getElementById("auth-status");
 const chips = Array.from(document.querySelectorAll(".chip"));
@@ -66,15 +65,6 @@ const attachPreviewEl = document.getElementById("attach-preview");
 const attachPreviewImgEl = document.getElementById("attach-preview-img");
 const attachPreviewLabelEl = document.getElementById("attach-preview-label");
 const clearAttachBtn = document.getElementById("clear-attach-btn");
-
-const gifModal = document.getElementById("gif-modal");
-const closeGifBtn = document.getElementById("close-gif-btn");
-const gifSearchForm = document.getElementById("gif-search-form");
-const gifQueryInput = document.getElementById("gif-query-input");
-const gifStatusEl = document.getElementById("gif-status");
-const gifResultsEl = document.getElementById("gif-results");
-const gifForm = document.getElementById("gif-form");
-const gifUrlInput = document.getElementById("gif-url-input");
 
 const settingsModal = document.getElementById("settings-modal");
 const settingsBtn = document.getElementById("settings-btn");
@@ -127,7 +117,6 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_IMAGE_CHARS = 350000;
 const MAX_AVATAR_CHARS = 160000;
 const ADMIN_UIDS = new Set(["ВАШ_FIREBASE_UID"]);
-const GIPHY_API_KEY = "";
 const RTC_CONFIG = {
   iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
 };
@@ -278,7 +267,7 @@ function isSafeMediaUrl(value) {
 }
 
 function setReplyTarget(msgId, data) {
-  const snippet = (data.text && data.text.trim()) || (data.kind === "gif" ? "[GIF]" : data.image ? "[Фото]" : "");
+  const snippet = (data.text && data.text.trim()) || (data.image ? "[Фото]" : "");
   activeReply = {
     id: msgId || "",
     user: data.user || "user",
@@ -425,7 +414,7 @@ function renderMessage(data, msgId = "") {
     const img = document.createElement("img");
     img.className = "message-media";
     img.src = data.image;
-    img.alt = data.kind === "gif" ? "GIF" : "Фото";
+    img.alt = "Фото";
     img.loading = "lazy";
     card.appendChild(img);
   }
@@ -765,52 +754,6 @@ async function sendPayload(payload) {
   return true;
 }
 
-async function searchGifs(q) {
-  gifResultsEl.innerHTML = "";
-  if (!GIPHY_API_KEY) {
-    gifStatusEl.textContent = "Ключ Giphy не задан — вставь прямую https-ссылку ниже.";
-    return;
-  }
-  gifStatusEl.textContent = "Ищем...";
-  const endpoint = q
-    ? `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(GIPHY_API_KEY)}&q=${encodeURIComponent(q)}&limit=12&rating=pg-13`
-    : `https://api.giphy.com/v1/gifs/trending?api_key=${encodeURIComponent(GIPHY_API_KEY)}&limit=12&rating=pg-13`;
-
-  try {
-    const res = await fetch(endpoint);
-    const json = await res.json();
-    const list = Array.isArray(json.data) ? json.data : [];
-    gifStatusEl.textContent = list.length ? "" : "Ничего не найдено.";
-
-    list.forEach((item) => {
-      const previewUrl = item?.images?.fixed_height_small?.url || item?.images?.fixed_height?.url;
-      const sendUrl = item?.images?.downsized_medium?.url || previewUrl;
-      if (!isSafeMediaUrl(sendUrl)) return;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "gif-tile";
-      const img = document.createElement("img");
-      img.src = previewUrl || sendUrl;
-      img.loading = "lazy";
-      img.alt = item.title || "GIF";
-      btn.appendChild(img);
-
-      btn.addEventListener("click", async () => {
-        const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
-        const sent = await sendPayload({ text: caption, image: sendUrl, kind: "gif" });
-        if (sent) {
-          msgInputEl.value = "";
-          gifModal.hidden = true;
-        }
-      });
-      gifResultsEl.appendChild(btn);
-    });
-  } catch {
-    gifStatusEl.textContent = "Не удалось загрузить GIF — используй ссылку ниже.";
-  }
-}
-
 async function cleanupOldMessages(user) {
   if (!user || !ADMIN_UIDS.has(user.uid)) return;
   if (cleanupDoneForUid === user.uid) return;
@@ -916,52 +859,6 @@ photoInputEl.addEventListener("change", async () => {
     setAttachment(dataUrl, "image", file.name || "Фото");
   } catch (err) {
     showChatNotice(err.message || "Не удалось подготовить фото");
-  }
-});
-
-gifBtn.addEventListener("click", () => {
-  if (!isReady) return;
-  gifModal.hidden = false;
-  gifQueryInput.focus();
-  searchGifs(gifQueryInput.value.trim());
-});
-
-closeGifBtn.addEventListener("click", () => {
-  gifModal.hidden = true;
-});
-
-gifModal.addEventListener("click", (e) => {
-  if (e.target === gifModal) gifModal.hidden = true;
-});
-
-gifSearchForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  searchGifs(gifQueryInput.value.trim());
-});
-
-gifForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const url = gifUrlInput.value.trim();
-  if (!isSafeMediaUrl(url) || url.startsWith("data:")) {
-    showChatNotice("Нужна прямая https-ссылка на GIF");
-    return;
-  }
-
-  try {
-    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
-    const sent = await sendPayload({
-      text: caption,
-      image: url,
-      kind: "gif"
-    });
-    if (sent) {
-      msgInputEl.value = "";
-      clearAttachment();
-      gifForm.reset();
-      gifModal.hidden = true;
-    }
-  } catch (err) {
-    console.error("Ошибка отправки GIF:", err);
   }
 });
 
