@@ -46,9 +46,17 @@ const gateErrorEl = document.getElementById("gate-error");
 const messagesEl = document.getElementById("messages");
 const formEl = document.getElementById("chat-form");
 const msgInputEl = document.getElementById("message-input");
+const photoInputEl = document.getElementById("photo-input");
+const photoBtn = document.getElementById("photo-btn");
+const gifBtn = document.getElementById("gif-btn");
 const roomTitleEl = document.getElementById("active-room-title");
 const authStatusEl = document.getElementById("auth-status");
 const chips = Array.from(document.querySelectorAll(".chip"));
+
+const gifModal = document.getElementById("gif-modal");
+const closeGifBtn = document.getElementById("close-gif-btn");
+const gifForm = document.getElementById("gif-form");
+const gifUrlInput = document.getElementById("gif-url-input");
 
 const settingsModal = document.getElementById("settings-modal");
 const settingsBtn = document.getElementById("settings-btn");
@@ -72,6 +80,7 @@ const ROOM_MAP = {
 const ROOMS = Object.values(ROOM_MAP);
 const COOLDOWN_MS = 2000;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_IMAGE_CHARS = 350000;
 const ADMIN_UIDS = new Set(["ВАШ_FIREBASE_UID"]);
 
 let currentRoom = "general";
@@ -100,11 +109,25 @@ function emailToNick(email) {
 function showChatNotice(text) {
   msgInputEl.setCustomValidity(text);
   msgInputEl.reportValidity();
-  setTimeout(() => msgInputEl.setCustomValidity(""), 1500);
+  setTimeout(() => msgInputEl.setCustomValidity(""), 1800);
+}
+
+function isSafeMediaUrl(value) {
+  if (typeof value !== "string") return false;
+  if (value.startsWith("data:image/")) return value.length <= MAX_IMAGE_CHARS;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 function renderMessage(data) {
-  if (!data || !data.text) return;
+  if (!data) return;
+  const hasText = typeof data.text === "string" && data.text.length > 0;
+  const hasImage = isSafeMediaUrl(data.image);
+  if (!hasText && !hasImage) return;
 
   const isMine = auth.currentUser && data.uid === auth.currentUser.uid;
   const card = document.createElement("div");
@@ -125,14 +148,25 @@ function renderMessage(data) {
     });
   }
 
-  const textDiv = document.createElement("div");
-  textDiv.className = "message-text";
-  textDiv.textContent = data.text;
-
   meta.appendChild(userSpan);
   meta.appendChild(timeSpan);
   card.appendChild(meta);
-  card.appendChild(textDiv);
+
+  if (hasText) {
+    const textDiv = document.createElement("div");
+    textDiv.className = "message-text";
+    textDiv.textContent = data.text;
+    card.appendChild(textDiv);
+  }
+
+  if (hasImage) {
+    const img = document.createElement("img");
+    img.className = "message-media";
+    img.src = data.image;
+    img.alt = data.kind === "gif" ? "GIF" : "Фото";
+    img.loading = "lazy";
+    card.appendChild(img);
+  }
 
   messagesEl.appendChild(card);
   messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -152,6 +186,62 @@ function subscribeRoom(room) {
   onChildAdded(currentQuery, (snapshot) => {
     renderMessage(snapshot.val());
   });
+}
+
+async function compressPhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  const maxSide = 720;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+
+  let quality = 0.72;
+  let dataUrl = canvas.toDataURL("image/jpeg", quality);
+  while (dataUrl.length > MAX_IMAGE_CHARS && quality > 0.35) {
+    quality -= 0.1;
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+  }
+  if (dataUrl.length > MAX_IMAGE_CHARS) {
+    throw new Error("Фото слишком большое даже после сжатия");
+  }
+  return dataUrl;
+}
+
+async function sendPayload(payload) {
+  if (!isReady || !auth.currentUser || !lockedNick) return false;
+
+  const now = Date.now();
+  if (now - lastSentAt < COOLDOWN_MS) {
+    showChatNotice("Подожди пару секунд перед отправкой");
+    return false;
+  }
+
+  const dedupeKey = payload.image ? `${payload.kind}:${payload.image.slice(0, 80)}` : payload.text.toLowerCase();
+  if (dedupeKey && dedupeKey === lastSentText) {
+    showChatNotice("Не отправляй одинаковые сообщения подряд");
+    return false;
+  }
+
+  lastSentAt = now;
+  lastSentText = dedupeKey;
+
+  const roomRef = ref(db, `messages/${currentRoom}`);
+  await push(roomRef, {
+    uid: auth.currentUser.uid,
+    user: lockedNick,
+    text: payload.text || "",
+    image: payload.image || null,
+    kind: payload.kind || "text",
+    time: now
+  });
+  return true;
 }
 
 async function cleanupOldMessages(user) {
@@ -191,6 +281,69 @@ googleLoginBtn.addEventListener("click", async () => {
   } catch (err) {
     gateErrorEl.textContent = err.message || "Ошибка входа через Google";
     gateErrorEl.hidden = false;
+  }
+});
+
+photoBtn.addEventListener("click", () => {
+  if (!isReady) return;
+  photoInputEl.click();
+});
+
+photoInputEl.addEventListener("change", async () => {
+  const file = photoInputEl.files && photoInputEl.files[0];
+  photoInputEl.value = "";
+  if (!file) return;
+
+  try {
+    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
+    const dataUrl = await compressPhoto(file);
+    const sent = await sendPayload({
+      text: caption,
+      image: dataUrl,
+      kind: "image"
+    });
+    if (sent) msgInputEl.value = "";
+  } catch (err) {
+    showChatNotice(err.message || "Не удалось подготовить фото");
+  }
+});
+
+gifBtn.addEventListener("click", () => {
+  if (!isReady) return;
+  gifModal.hidden = false;
+  gifUrlInput.focus();
+});
+
+closeGifBtn.addEventListener("click", () => {
+  gifModal.hidden = true;
+});
+
+gifModal.addEventListener("click", (e) => {
+  if (e.target === gifModal) gifModal.hidden = true;
+});
+
+gifForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const url = gifUrlInput.value.trim();
+  if (!isSafeMediaUrl(url) || url.startsWith("data:")) {
+    showChatNotice("Нужна прямая https-ссылка на GIF");
+    return;
+  }
+
+  try {
+    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
+    const sent = await sendPayload({
+      text: caption,
+      image: url,
+      kind: "gif"
+    });
+    if (sent) {
+      msgInputEl.value = "";
+      gifForm.reset();
+      gifModal.hidden = true;
+    }
+  } catch (err) {
+    console.error("Ошибка отправки GIF:", err);
   }
 });
 
@@ -246,38 +399,15 @@ chips.forEach((chip) => {
 
 formEl.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!isReady || !auth.currentUser || !lockedNick) return;
-
   const text = msgInputEl.value.trim().replace(/\s+/g, " ");
   if (text.length < 2) {
     showChatNotice("Слишком короткое сообщение");
     return;
   }
 
-  const now = Date.now();
-  if (now - lastSentAt < COOLDOWN_MS) {
-    showChatNotice("Подожди пару секунд перед отправкой");
-    return;
-  }
-
-  if (text.toLowerCase() === lastSentText) {
-    showChatNotice("Не отправляй одинаковые сообщения подряд");
-    return;
-  }
-
-  msgInputEl.value = "";
-  lastSentAt = now;
-  lastSentText = text.toLowerCase();
-
-  const roomRef = ref(db, `messages/${currentRoom}`);
-
   try {
-    await push(roomRef, {
-      uid: auth.currentUser.uid,
-      user: lockedNick,
-      text,
-      time: now
-    });
+    const sent = await sendPayload({ text, kind: "text" });
+    if (sent) msgInputEl.value = "";
   } catch (err) {
     console.error("Ошибка отправки:", err);
   }
