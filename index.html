@@ -9,22 +9,16 @@
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
 
-  <div class="page">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-title">JineDev</span>
-        <span class="brand-pill">SUMMER // PUBLIC</span>
-      </div>
-      <input type="text" id="username-input" class="pill-input" placeholder="Твой ник..." maxlength="30">
-    </header>
-
-    <nav class="channels" aria-label="Комнаты">
-      <button type="button" class="chip is-active"># general</button>
-      <button type="button" class="chip"># summer</button>
-      <button type="button" class="chip"># off-topic</button>
-    </nav>
-
+  <div class="app-shell">
     <main class="chat-panel">
+      <header class="chat-header">
+        <div class="chat-info">
+          <span class="chat-room-name" id="active-room-title"># general</span>
+          <span class="chat-status">public room</span>
+        </div>
+        <span class="brand-pill">SUMMER · LIVE</span>
+      </header>
+
       <div id="messages" class="messages-area"></div>
 
       <form id="chat-form" class="chat-form">
@@ -32,6 +26,38 @@
         <button type="submit" class="send-btn">Отправить</button>
       </form>
     </main>
+
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-title">JineDev</div>
+        <input type="text" id="username-input" class="pill-input" placeholder="Твой ник..." maxlength="30">
+      </div>
+
+      <div class="sidebar-label">Чаты</div>
+      <nav class="channels" aria-label="Комнаты">
+        <button type="button" class="chip is-active">
+          <span class="chip-avatar">G</span>
+          <span class="chip-meta">
+            <span class="chip-name"># general</span>
+            <span class="chip-desc">Общий чат</span>
+          </span>
+        </button>
+        <button type="button" class="chip">
+          <span class="chip-avatar">S</span>
+          <span class="chip-meta">
+            <span class="chip-name"># summer</span>
+            <span class="chip-desc">Летний вайб</span>
+          </span>
+        </button>
+        <button type="button" class="chip">
+          <span class="chip-avatar">O</span>
+          <span class="chip-meta">
+            <span class="chip-name"># off-topic</span>
+            <span class="chip-desc">Всё подряд</span>
+          </span>
+        </button>
+      </nav>
+    </aside>
   </div>
 
   <script type="module" src="script.js"></script>
