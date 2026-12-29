@@ -57,8 +57,22 @@ const roomTitleEl = document.getElementById("active-room-title");
 const authStatusEl = document.getElementById("auth-status");
 const chips = Array.from(document.querySelectorAll(".chip"));
 
+const replyBarEl = document.getElementById("reply-bar");
+const replyBarTitleEl = document.getElementById("reply-bar-title");
+const replyBarSnippetEl = document.getElementById("reply-bar-snippet");
+const cancelReplyBtn = document.getElementById("cancel-reply-btn");
+
+const attachPreviewEl = document.getElementById("attach-preview");
+const attachPreviewImgEl = document.getElementById("attach-preview-img");
+const attachPreviewLabelEl = document.getElementById("attach-preview-label");
+const clearAttachBtn = document.getElementById("clear-attach-btn");
+
 const gifModal = document.getElementById("gif-modal");
 const closeGifBtn = document.getElementById("close-gif-btn");
+const gifSearchForm = document.getElementById("gif-search-form");
+const gifQueryInput = document.getElementById("gif-query-input");
+const gifStatusEl = document.getElementById("gif-status");
+const gifResultsEl = document.getElementById("gif-results");
 const gifForm = document.getElementById("gif-form");
 const gifUrlInput = document.getElementById("gif-url-input");
 
@@ -113,6 +127,7 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_IMAGE_CHARS = 350000;
 const MAX_AVATAR_CHARS = 160000;
 const ADMIN_UIDS = new Set(["ВАШ_FIREBASE_UID"]);
+const GIPHY_API_KEY = "";
 const RTC_CONFIG = {
   iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
 };
@@ -126,6 +141,8 @@ let lastSentText = "";
 let cleanupDoneForUid = "";
 let activeProfileUid = "";
 let isSigningIn = false;
+let activeReply = null;
+let pendingAttachment = null;
 const profileCache = new Map();
 const avatarListeners = new Map();
 const knownPeers = new Map();
@@ -260,6 +277,38 @@ function isSafeMediaUrl(value) {
   }
 }
 
+function setReplyTarget(msgId, data) {
+  const snippet = (data.text && data.text.trim()) || (data.kind === "gif" ? "[GIF]" : data.image ? "[Фото]" : "");
+  activeReply = {
+    id: msgId || "",
+    user: data.user || "user",
+    text: snippet.slice(0, 120)
+  };
+  replyBarTitleEl.textContent = `В ответ ${activeReply.user}`;
+  replyBarSnippetEl.textContent = activeReply.text;
+  replyBarEl.hidden = false;
+  msgInputEl.focus();
+}
+
+function clearReplyTarget() {
+  activeReply = null;
+  replyBarEl.hidden = true;
+}
+
+function setAttachment(image, kind, label) {
+  pendingAttachment = { image, kind, label };
+  attachPreviewImgEl.src = image;
+  attachPreviewLabelEl.textContent = label;
+  attachPreviewEl.hidden = false;
+}
+
+function clearAttachment() {
+  pendingAttachment = null;
+  attachPreviewImgEl.removeAttribute("src");
+  attachPreviewLabelEl.textContent = "";
+  attachPreviewEl.hidden = true;
+}
+
 async function openProfile(uid, fallbackNick) {
   if (!uid) return;
   activeProfileUid = uid;
@@ -295,7 +344,7 @@ async function openProfile(uid, fallbackNick) {
   }
 }
 
-function renderMessage(data) {
+function renderMessage(data, msgId = "") {
   if (!data) return;
   const hasText = typeof data.text === "string" && data.text.length > 0;
   const hasImage = isSafeMediaUrl(data.image);
@@ -330,6 +379,15 @@ function renderMessage(data) {
   authorWrap.appendChild(avatar);
   authorWrap.appendChild(userBtn);
 
+  const metaRight = document.createElement("div");
+  metaRight.className = "message-meta-right";
+
+  const replyBtn = document.createElement("button");
+  replyBtn.type = "button";
+  replyBtn.className = "reply-btn";
+  replyBtn.textContent = "Ответить";
+  replyBtn.addEventListener("click", () => setReplyTarget(msgId, data));
+
   const timeSpan = document.createElement("span");
   if (data.time) {
     timeSpan.textContent = new Date(data.time).toLocaleTimeString([], {
@@ -338,9 +396,23 @@ function renderMessage(data) {
     });
   }
 
+  metaRight.appendChild(replyBtn);
+  metaRight.appendChild(timeSpan);
+
   meta.appendChild(authorWrap);
-  meta.appendChild(timeSpan);
+  meta.appendChild(metaRight);
   card.appendChild(meta);
+
+  if (data.replyTo && (data.replyTo.user || data.replyTo.text)) {
+    const quote = document.createElement("div");
+    quote.className = "message-reply-quote";
+    const qAuthor = document.createElement("span");
+    qAuthor.className = "message-reply-author";
+    qAuthor.textContent = data.replyTo.user || "user";
+    quote.appendChild(qAuthor);
+    quote.appendChild(document.createTextNode(data.replyTo.text || ""));
+    card.appendChild(quote);
+  }
 
   if (hasText) {
     const textDiv = document.createElement("div");
@@ -370,12 +442,13 @@ function subscribeRoom(room) {
   currentRoom = room;
   messagesEl.innerHTML = "";
   avatarListeners.clear();
+  clearReplyTarget();
 
   const roomRef = ref(db, `messages/${room}`);
   currentQuery = query(roomRef, limitToLast(100));
 
   onChildAdded(currentQuery, (snapshot) => {
-    renderMessage(snapshot.val());
+    renderMessage(snapshot.val(), snapshot.key);
   });
 }
 
@@ -677,6 +750,7 @@ async function sendPayload(payload) {
   lastSentAt = now;
   lastSentText = dedupeKey;
 
+  const replyTo = activeReply ? { ...activeReply } : null;
   const roomRef = ref(db, `messages/${currentRoom}`);
   await push(roomRef, {
     uid: auth.currentUser.uid,
@@ -684,9 +758,57 @@ async function sendPayload(payload) {
     text: payload.text || "",
     image: payload.image || null,
     kind: payload.kind || "text",
+    replyTo,
     time: now
   });
+  clearReplyTarget();
   return true;
+}
+
+async function searchGifs(q) {
+  gifResultsEl.innerHTML = "";
+  if (!GIPHY_API_KEY) {
+    gifStatusEl.textContent = "Ключ Giphy не задан — вставь прямую https-ссылку ниже.";
+    return;
+  }
+  gifStatusEl.textContent = "Ищем...";
+  const endpoint = q
+    ? `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(GIPHY_API_KEY)}&q=${encodeURIComponent(q)}&limit=12&rating=pg-13`
+    : `https://api.giphy.com/v1/gifs/trending?api_key=${encodeURIComponent(GIPHY_API_KEY)}&limit=12&rating=pg-13`;
+
+  try {
+    const res = await fetch(endpoint);
+    const json = await res.json();
+    const list = Array.isArray(json.data) ? json.data : [];
+    gifStatusEl.textContent = list.length ? "" : "Ничего не найдено.";
+
+    list.forEach((item) => {
+      const previewUrl = item?.images?.fixed_height_small?.url || item?.images?.fixed_height?.url;
+      const sendUrl = item?.images?.downsized_medium?.url || previewUrl;
+      if (!isSafeMediaUrl(sendUrl)) return;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gif-tile";
+      const img = document.createElement("img");
+      img.src = previewUrl || sendUrl;
+      img.loading = "lazy";
+      img.alt = item.title || "GIF";
+      btn.appendChild(img);
+
+      btn.addEventListener("click", async () => {
+        const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
+        const sent = await sendPayload({ text: caption, image: sendUrl, kind: "gif" });
+        if (sent) {
+          msgInputEl.value = "";
+          gifModal.hidden = true;
+        }
+      });
+      gifResultsEl.appendChild(btn);
+    });
+  } catch {
+    gifStatusEl.textContent = "Не удалось загрузить GIF — используй ссылку ниже.";
+  }
 }
 
 async function cleanupOldMessages(user) {
@@ -758,6 +880,27 @@ googleLoginBtn.addEventListener("click", async () => {
   }
 });
 
+cancelReplyBtn.addEventListener("click", clearReplyTarget);
+clearAttachBtn.addEventListener("click", clearAttachment);
+
+document.addEventListener("paste", async (e) => {
+  if (!isReady || !e.clipboardData) return;
+  const items = Array.from(e.clipboardData.items || []);
+  const imgItem = items.find((it) => it.type && it.type.startsWith("image/"));
+  if (!imgItem) return;
+
+  const file = imgItem.getAsFile();
+  if (!file) return;
+  e.preventDefault();
+
+  try {
+    const dataUrl = await compressPhoto(file);
+    setAttachment(dataUrl, "image", "Скриншот из буфера");
+  } catch (err) {
+    showChatNotice(err.message || "Не удалось сжать скриншот");
+  }
+});
+
 photoBtn.addEventListener("click", () => {
   if (!isReady) return;
   photoInputEl.click();
@@ -769,14 +912,8 @@ photoInputEl.addEventListener("change", async () => {
   if (!file) return;
 
   try {
-    const caption = msgInputEl.value.trim().replace(/\s+/g, " ").slice(0, 500);
     const dataUrl = await compressPhoto(file);
-    const sent = await sendPayload({
-      text: caption,
-      image: dataUrl,
-      kind: "image"
-    });
-    if (sent) msgInputEl.value = "";
+    setAttachment(dataUrl, "image", file.name || "Фото");
   } catch (err) {
     showChatNotice(err.message || "Не удалось подготовить фото");
   }
@@ -785,7 +922,8 @@ photoInputEl.addEventListener("change", async () => {
 gifBtn.addEventListener("click", () => {
   if (!isReady) return;
   gifModal.hidden = false;
-  gifUrlInput.focus();
+  gifQueryInput.focus();
+  searchGifs(gifQueryInput.value.trim());
 });
 
 closeGifBtn.addEventListener("click", () => {
@@ -794,6 +932,11 @@ closeGifBtn.addEventListener("click", () => {
 
 gifModal.addEventListener("click", (e) => {
   if (e.target === gifModal) gifModal.hidden = true;
+});
+
+gifSearchForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  searchGifs(gifQueryInput.value.trim());
 });
 
 gifForm.addEventListener("submit", async (e) => {
@@ -813,6 +956,7 @@ gifForm.addEventListener("submit", async (e) => {
     });
     if (sent) {
       msgInputEl.value = "";
+      clearAttachment();
       gifForm.reset();
       gifModal.hidden = true;
     }
@@ -1022,6 +1166,24 @@ chips.forEach((chip) => {
 formEl.addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = msgInputEl.value.trim().replace(/\s+/g, " ");
+
+  if (pendingAttachment) {
+    try {
+      const sent = await sendPayload({
+        text,
+        image: pendingAttachment.image,
+        kind: pendingAttachment.kind
+      });
+      if (sent) {
+        msgInputEl.value = "";
+        clearAttachment();
+      }
+    } catch (err) {
+      console.error("Ошибка отправки вложения:", err);
+    }
+    return;
+  }
+
   if (text.length < 2) {
     showChatNotice("Слишком короткое сообщение");
     return;
@@ -1091,6 +1253,8 @@ onAuthStateChanged(auth, async (user) => {
     knownPeers.clear();
     profileCache.clear();
     avatarListeners.clear();
+    clearReplyTarget();
+    clearAttachment();
     if (callBoxRef) {
       off(callBoxRef);
       callBoxRef = null;
