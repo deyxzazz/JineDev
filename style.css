@@ -78,7 +78,7 @@ html, body {
 
 .app-shell {
   display: grid;
-  grid-template-columns: 1fr 240px;
+  grid-template-columns: 1fr 260px;
   height: 100vh;
   height: 100dvh;
   width: 100%;
@@ -273,8 +273,8 @@ html, body {
 .theme-btn {
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 9px 14px;
-  font-size: 0.88rem;
+  padding: 9px 12px;
+  font-size: 0.85rem;
   cursor: pointer;
   background: var(--panel-2);
   color: var(--text);
@@ -288,16 +288,28 @@ html, body {
   flex-shrink: 0;
 }
 
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .sidebar {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
   background: var(--panel);
 }
 
 .sidebar-top {
   padding: 12px 16px;
   border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .brand-title {
@@ -335,6 +347,56 @@ html, body {
   color: var(--text);
   border-color: var(--border);
   font-weight: 600;
+}
+
+.voice-box {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.voice-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.voice-select,
+.voice-uid {
+  padding: 7px 9px;
+  font-size: 0.82rem;
+}
+
+.voice-status {
+  font-size: 0.78rem;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.voice-status.is-ringing {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.voice-status.is-live {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.voice-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.voice-actions .btn-primary,
+.voice-actions .btn-ghost {
+  width: 100%;
+  padding: 7px 8px;
+  font-size: 0.78rem;
 }
 
 .modal-backdrop[hidden] {
@@ -472,6 +534,11 @@ html, body {
     width: auto;
     flex-shrink: 0;
     padding: 7px 12px;
+  }
+
+  .voice-box {
+    margin-top: 0;
+    padding: 8px 10px;
   }
 
   .chat-panel {
