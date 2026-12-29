@@ -7,12 +7,21 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-shell">
+  <div class="auth-gate" id="auth-gate">
+    <div class="auth-gate-card">
+      <h1>JineDev</h1>
+      <p>Вход только через Google-аккаунт.</p>
+      <button type="button" class="btn-primary" id="google-login-btn">Войти через Google</button>
+      <div class="auth-error" id="gate-error" hidden></div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="app-shell" hidden>
     <main class="chat-panel">
       <header class="chat-header">
         <div class="header-left">
           <span class="chat-room-name" id="active-room-title"># general</span>
-          <span class="auth-status" id="auth-status">Гость</span>
+          <span class="auth-status" id="auth-status"></span>
         </div>
         <div class="header-actions">
           <button type="button" class="btn-ghost" id="account-btn">Аккаунт</button>
@@ -55,11 +64,6 @@
       </div>
 
       <div class="setting-row">
-        <label for="username-input">Ник</label>
-        <input type="text" id="username-input" class="input" placeholder="Твой ник..." maxlength="30">
-      </div>
-
-      <div class="setting-row">
         <span>Тема</span>
         <div class="theme-switch">
           <button type="button" class="theme-btn" data-theme-value="light">Белая</button>
@@ -76,37 +80,15 @@
         <button type="button" class="btn-ghost" id="close-account-btn">Закрыть</button>
       </div>
 
-      <div id="account-signed-out">
-        <div class="theme-switch">
-          <button type="button" class="theme-btn is-active" id="mode-login-btn">Вход</button>
-          <button type="button" class="theme-btn" id="mode-register-btn">Регистрация</button>
-        </div>
-
-        <form id="auth-form" class="auth-form">
-          <div class="setting-row">
-            <label for="auth-email">Email</label>
-            <input type="email" id="auth-email" class="input" required autocomplete="email">
-          </div>
-          <div class="setting-row">
-            <label for="auth-password">Пароль</label>
-            <input type="password" id="auth-password" class="input" minlength="6" required autocomplete="current-password">
-          </div>
-          <div class="setting-row" id="auth-nick-row" hidden>
-            <label for="auth-nick">Ник (необязательно)</label>
-            <input type="text" id="auth-nick" class="input" maxlength="30" placeholder="deyxzazz">
-          </div>
-          <button type="submit" class="btn-primary" id="auth-submit-btn">Войти</button>
-        </form>
+      <div class="setting-row">
+        <span>Ник (навсегда)</span>
+        <strong id="account-nick-label"></strong>
       </div>
-
-      <div id="account-signed-in" hidden class="auth-form">
-        <div class="setting-row">
-          <span>Вход выполнен как</span>
-          <strong id="account-email-label"></strong>
-        </div>
-        <button type="button" class="btn-ghost" id="logout-btn">Выйти</button>
+      <div class="setting-row">
+        <span>Google-аккаунт</span>
+        <strong id="account-email-label"></strong>
       </div>
-
+      <button type="button" class="btn-ghost" id="logout-btn">Выйти</button>
       <div class="auth-error" id="auth-error" hidden></div>
     </div>
   </div>
