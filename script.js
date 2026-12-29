@@ -66,15 +66,20 @@ const themeBtns = Array.from(document.querySelectorAll("[data-theme-value]"));
 const accountModal = document.getElementById("account-modal");
 const accountBtn = document.getElementById("account-btn");
 const closeAccountBtn = document.getElementById("close-account-btn");
+const accountAvatarLabel = document.getElementById("account-avatar-label");
 const accountNickLabel = document.getElementById("account-nick-label");
 const accountEmailLabel = document.getElementById("account-email-label");
 const bioForm = document.getElementById("bio-form");
 const bioInput = document.getElementById("bio-input");
+const saveBioBtn = document.getElementById("save-bio-btn");
+const bioStatusEl = document.getElementById("bio-status");
+const openMyProfileBtn = document.getElementById("open-my-profile-btn");
 const logoutBtn = document.getElementById("logout-btn");
 const authErrorEl = document.getElementById("auth-error");
 
 const profileModal = document.getElementById("profile-modal");
 const closeProfileBtn = document.getElementById("close-profile-btn");
+const profileAvatarLabel = document.getElementById("profile-avatar-label");
 const profileNickLabel = document.getElementById("profile-nick-label");
 const profileBioLabel = document.getElementById("profile-bio-label");
 const profileJoinedLabel = document.getElementById("profile-joined-label");
@@ -115,6 +120,11 @@ function emailToNick(email) {
   return (raw || "user").slice(0, 30);
 }
 
+function initialFromNick(nick) {
+  const clean = (nick || "U").trim();
+  return (clean[0] || "U").toUpperCase();
+}
+
 function showChatNotice(text) {
   msgInputEl.setCustomValidity(text);
   msgInputEl.reportValidity();
@@ -134,7 +144,9 @@ function isSafeMediaUrl(value) {
 
 async function openProfile(uid, fallbackNick) {
   if (!uid) return;
-  profileNickLabel.textContent = fallbackNick || "user";
+  const startNick = fallbackNick || "user";
+  profileAvatarLabel.textContent = initialFromNick(startNick);
+  profileNickLabel.textContent = startNick;
   profileBioLabel.textContent = "Загрузка...";
   profileJoinedLabel.textContent = "";
   profileModal.hidden = false;
@@ -152,7 +164,9 @@ async function openProfile(uid, fallbackNick) {
     }
   }
 
-  profileNickLabel.textContent = (profile && profile.nick) || fallbackNick || "user";
+  const resolvedNick = (profile && profile.nick) || startNick;
+  profileAvatarLabel.textContent = initialFromNick(resolvedNick);
+  profileNickLabel.textContent = resolvedNick;
   profileBioLabel.textContent = (profile && profile.bio && profile.bio.trim()) || "Описание не указано.";
   if (profile && profile.createdAt) {
     profileJoinedLabel.textContent = new Date(profile.createdAt).toLocaleDateString("ru-RU");
@@ -174,11 +188,24 @@ function renderMessage(data) {
   const meta = document.createElement("div");
   meta.className = "message-meta";
 
+  const authorWrap = document.createElement("div");
+  authorWrap.className = "message-author";
+
+  const avatar = document.createElement("button");
+  avatar.type = "button";
+  avatar.className = "message-avatar";
+  avatar.textContent = initialFromNick(data.user);
+  avatar.title = `Профиль ${data.user || "user"}`;
+  avatar.addEventListener("click", () => openProfile(data.uid, data.user));
+
   const userBtn = document.createElement("button");
   userBtn.type = "button";
   userBtn.className = "message-user-btn";
   userBtn.textContent = data.user || "user";
   userBtn.addEventListener("click", () => openProfile(data.uid, data.user));
+
+  authorWrap.appendChild(avatar);
+  authorWrap.appendChild(userBtn);
 
   const timeSpan = document.createElement("span");
   if (data.time) {
@@ -188,7 +215,7 @@ function renderMessage(data) {
     });
   }
 
-  meta.appendChild(userBtn);
+  meta.appendChild(authorWrap);
   meta.appendChild(timeSpan);
   card.appendChild(meta);
 
@@ -403,9 +430,23 @@ themeBtns.forEach((btn) => {
   btn.addEventListener("click", () => applyTheme(btn.dataset.themeValue));
 });
 
-accountBtn.addEventListener("click", () => {
+accountBtn.addEventListener("click", async () => {
   authErrorEl.hidden = true;
+  bioStatusEl.hidden = true;
   accountModal.hidden = false;
+
+  if (!auth.currentUser) return;
+  try {
+    const snap = await get(ref(db, `users/${auth.currentUser.uid}`));
+    if (snap.exists()) {
+      const data = snap.val();
+      profileCache.set(auth.currentUser.uid, data);
+      bioInput.value = data.bio || "";
+    }
+  } catch (err) {
+    authErrorEl.textContent = err.message || "Не удалось загрузить профиль";
+    authErrorEl.hidden = false;
+  }
 });
 
 closeAccountBtn.addEventListener("click", () => {
@@ -414,6 +455,12 @@ closeAccountBtn.addEventListener("click", () => {
 
 accountModal.addEventListener("click", (e) => {
   if (e.target === accountModal) accountModal.hidden = true;
+});
+
+openMyProfileBtn.addEventListener("click", () => {
+  if (!auth.currentUser) return;
+  accountModal.hidden = true;
+  openProfile(auth.currentUser.uid, lockedNick);
 });
 
 closeProfileBtn.addEventListener("click", () => {
@@ -428,8 +475,11 @@ bioForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!auth.currentUser) return;
   authErrorEl.hidden = true;
+  bioStatusEl.hidden = true;
 
   const bio = bioInput.value.trim().slice(0, 160);
+  saveBioBtn.disabled = true;
+
   try {
     await update(ref(db, `users/${auth.currentUser.uid}`), {
       bio,
@@ -437,10 +487,14 @@ bioForm.addEventListener("submit", async (e) => {
     });
     const currentCached = profileCache.get(auth.currentUser.uid) || {};
     profileCache.set(auth.currentUser.uid, { ...currentCached, bio });
-    accountModal.hidden = true;
+    bioStatusEl.textContent = "Описание сохранено";
+    bioStatusEl.classList.add("is-ok");
+    bioStatusEl.hidden = false;
   } catch (err) {
     authErrorEl.textContent = err.message || "Не удалось сохранить описание";
     authErrorEl.hidden = false;
+  } finally {
+    saveBioBtn.disabled = false;
   }
 });
 
@@ -520,6 +574,7 @@ onAuthStateChanged(auth, async (user) => {
       profileCache.set(user.uid, profileData);
     }
 
+    accountAvatarLabel.textContent = initialFromNick(lockedNick);
     accountNickLabel.textContent = lockedNick;
     accountEmailLabel.textContent = user.email || "";
     authStatusEl.textContent = lockedNick;
