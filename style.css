@@ -635,5 +635,12 @@ button:disabled {
   .input,
   #message-input {
     font-size: 16px;
+    .gate-lang-switch {
+  margin-top: 4px;
+  }
+    
+ .gate-lang-switch .theme-btn {
+  padding: 6px 10px;
+  font-size: 0.8rem;
   }
 }
