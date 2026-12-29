@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JineDev — Summer Chat</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">JineDev</span>
+        <span class="brand-pill">SUMMER // PUBLIC</span>
+      </div>
+      <input type="text" id="username-input" class="pill-input" placeholder="Твой ник..." maxlength="30">
+    </header>
+
+    <nav class="channels" aria-label="Комнаты">
+      <button type="button" class="chip is-active"># general</button>
+      <button type="button" class="chip"># summer</button>
+      <button type="button" class="chip"># off-topic</button>
+    </nav>
+
+    <main class="chat-panel">
+      <div id="messages" class="messages-area"></div>
+
+      <form id="chat-form" class="chat-form">
+        <input type="text" id="message-input" placeholder="Написать сообщение..." maxlength="500" autocomplete="off" required>
+        <button type="submit" class="send-btn">Отправить</button>
+      </form>
+    </main>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
