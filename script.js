@@ -1,5 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
+  getAuth,
+  signInAnonymously,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
   getDatabase,
   ref,
   push,
@@ -21,6 +26,7 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 const db = getDatabase(app);
 
 const messagesEl = document.getElementById("messages");
@@ -38,6 +44,7 @@ const ROOM_MAP = {
 
 let currentRoom = "general";
 let currentQuery = null;
+let isReady = false;
 
 userInputEl.value = localStorage.getItem("jinedev_nick") || "deyxzazz";
 userInputEl.addEventListener("input", () => {
@@ -84,6 +91,7 @@ function renderMessage(data) {
 }
 
 function subscribeRoom(room) {
+  if (!isReady) return;
   if (currentQuery) {
     off(currentQuery);
   }
@@ -111,6 +119,8 @@ chips.forEach((chip) => {
 
 formEl.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!isReady || !auth.currentUser) return;
+
   const text = msgInputEl.value.trim();
   if (!text) return;
 
@@ -128,4 +138,13 @@ formEl.addEventListener("submit", async (e) => {
   }
 });
 
-subscribeRoom(currentRoom);
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    isReady = true;
+    subscribeRoom(currentRoom);
+  }
+});
+
+signInAnonymously(auth).catch((err) => {
+  console.error("Ошибка анонимного входа:", err);
+});
