@@ -56,6 +56,24 @@
           <span class="chip-name"># off-topic</span>
         </button>
       </nav>
+
+      <section class="voice-box" aria-label="Войс 1 на 1">
+        <div class="voice-title">Войс 1 на 1</div>
+        <select id="voice-peer-select" class="input voice-select">
+          <option value="">Выбрать из чата...</option>
+        </select>
+        <input type="text" id="voice-uid-input" class="input voice-uid" placeholder="Или вставь UID">
+
+        <div class="voice-status" id="voice-status">Офлайн</div>
+
+        <div class="voice-actions">
+          <button type="button" class="btn-primary" id="call-btn">Позвонить</button>
+          <button type="button" class="btn-primary" id="accept-call-btn" hidden>Ответить</button>
+          <button type="button" class="btn-ghost" id="mute-btn" disabled>Мик: вкл</button>
+          <button type="button" class="btn-ghost btn-danger" id="hangup-btn" disabled>Сброс</button>
+        </div>
+        <audio id="remote-audio" autoplay playsinline></audio>
+      </section>
     </aside>
   </div>
 
@@ -156,6 +174,7 @@
         <span>В чате с</span>
         <span class="muted-text" id="profile-joined-label"></span>
       </div>
+      <button type="button" class="btn-primary" id="profile-call-btn">Позвонить 1 на 1</button>
     </div>
   </div>
 
