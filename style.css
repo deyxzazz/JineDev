@@ -26,21 +26,10 @@ html, body {
 }
 
 .bg-grid {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle at 20% -10%, rgba(245, 158, 11, 0.12), transparent 45%),
-    radial-gradient(circle at 85% 20%, rgba(45, 212, 191, 0.08), transparent 40%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
-  transform: translateZ(0);
+  display: none;
 }
 
 .app-shell {
-  position: relative;
-  z-index: 1;
   display: grid;
   grid-template-columns: 1fr 290px;
   gap: 12px;
@@ -56,7 +45,7 @@ html, body {
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: rgba(18, 18, 22, 0.96);
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 20px;
   overflow: hidden;
@@ -94,7 +83,7 @@ html, body {
   letter-spacing: 0.12em;
   color: var(--sea);
   border: 1px solid rgba(45, 212, 191, 0.35);
-  background: rgba(45, 212, 191, 0.08);
+  background: #132222;
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -105,7 +94,6 @@ html, body {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  contain: strict;
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -140,7 +128,7 @@ html, body {
 .message.mine {
   align-self: flex-end;
   border-color: rgba(245, 158, 11, 0.45);
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(45, 212, 191, 0.08));
+  background: #231d15;
 }
 
 .message-meta {
@@ -181,7 +169,6 @@ html, body {
   padding: 10px 16px;
   font-size: 0.94rem;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 #message-input {
@@ -192,7 +179,6 @@ html, body {
 .pill-input:focus,
 #message-input:focus {
   border-color: var(--sun);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
 }
 
 .send-btn {
@@ -201,20 +187,20 @@ html, body {
   padding: 0 22px;
   font-weight: 700;
   color: var(--bg);
-  background: linear-gradient(90deg, var(--sun), var(--coral));
+  background: var(--sun);
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .send-btn:hover {
-  filter: brightness(1.07);
+  background: #fbbf24;
 }
 
 .sidebar {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: rgba(18, 18, 22, 0.96);
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: 16px 14px;
@@ -234,10 +220,7 @@ html, body {
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  background: linear-gradient(90deg, var(--sun), var(--coral), var(--sea));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--sun);
 }
 
 .pill-input {
@@ -271,7 +254,6 @@ html, body {
   border-radius: 14px;
   padding: 10px;
   cursor: pointer;
-  transition: 0.18s;
 }
 
 .chip:hover {
@@ -280,7 +262,7 @@ html, body {
 }
 
 .chip.is-active {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(251, 113, 133, 0.12));
+  background: #231d15;
   border-color: rgba(245, 158, 11, 0.45);
 }
 
@@ -293,7 +275,7 @@ html, body {
   font-weight: 700;
   font-size: 0.95rem;
   color: var(--bg);
-  background: linear-gradient(135deg, var(--sun), var(--coral));
+  background: var(--sun);
   flex-shrink: 0;
 }
 
