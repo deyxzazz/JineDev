@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JineDev</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div class="auth-gate" id="auth-gate">
@@ -48,7 +48,6 @@
       <form id="chat-form" class="chat-form">
         <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
         <button type="button" class="btn-ghost" id="photo-btn" title="Отправить фото">Фото</button>
-        <button type="button" class="btn-ghost" id="gif-btn" title="Поиск и отправка GIF">GIF</button>
         <input type="text" id="message-input" placeholder="Сообщение..." maxlength="500" autocomplete="off">
         <button type="submit" class="btn-primary">Отправить</button>
       </form>
@@ -89,32 +88,6 @@
         <audio id="remote-audio" autoplay playsinline></audio>
       </section>
     </aside>
-  </div>
-
-  <div class="modal-backdrop" id="gif-modal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gif-title">
-      <div class="modal-header">
-        <h2 id="gif-title">GIF</h2>
-        <button type="button" class="btn-ghost" id="close-gif-btn">Закрыть</button>
-      </div>
-
-      <form id="gif-search-form" class="auth-form">
-        <div class="gif-search-row">
-          <input type="search" id="gif-query-input" class="input" placeholder="Поиск GIF..." autocomplete="off">
-          <button type="submit" class="btn-primary">Найти</button>
-        </div>
-      </form>
-      <div id="gif-status" class="muted-text"></div>
-      <div id="gif-results" class="gif-grid"></div>
-
-      <form id="gif-form" class="auth-form">
-        <div class="setting-row">
-          <label for="gif-url-input">Или прямая ссылка на GIF / WebP</label>
-          <input type="url" id="gif-url-input" class="input" placeholder="https://media.giphy.com/...">
-        </div>
-        <button type="submit" class="btn-ghost">Отправить по ссылке</button>
-      </form>
-    </div>
   </div>
 
   <div class="modal-backdrop" id="settings-modal" hidden>
@@ -201,6 +174,6 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=3"></script>
+  <script type="module" src="script.js?v=4"></script>
 </body>
 </html>
