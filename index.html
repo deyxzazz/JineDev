@@ -10,8 +10,14 @@
   <div class="app-shell">
     <main class="chat-panel">
       <header class="chat-header">
-        <span class="chat-room-name" id="active-room-title"># general</span>
-        <button type="button" class="btn-ghost" id="settings-btn">Настройки</button>
+        <div class="header-left">
+          <span class="chat-room-name" id="active-room-title"># general</span>
+          <span class="auth-status" id="auth-status">Гость</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-ghost" id="account-btn">Аккаунт</button>
+          <button type="button" class="btn-ghost" id="settings-btn">Настройки</button>
+        </div>
       </header>
 
       <div id="messages" class="messages-area"></div>
@@ -63,42 +69,48 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="account-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-title">
+      <div class="modal-header">
+        <h2 id="account-title">Аккаунт</h2>
+        <button type="button" class="btn-ghost" id="close-account-btn">Закрыть</button>
+      </div>
+
+      <div id="account-signed-out">
+        <div class="theme-switch">
+          <button type="button" class="theme-btn is-active" id="mode-login-btn">Вход</button>
+          <button type="button" class="theme-btn" id="mode-register-btn">Регистрация</button>
+        </div>
+
+        <form id="auth-form" class="auth-form">
+          <div class="setting-row">
+            <label for="auth-email">Email</label>
+            <input type="email" id="auth-email" class="input" required autocomplete="email">
+          </div>
+          <div class="setting-row">
+            <label for="auth-password">Пароль</label>
+            <input type="password" id="auth-password" class="input" minlength="6" required autocomplete="current-password">
+          </div>
+          <div class="setting-row" id="auth-nick-row" hidden>
+            <label for="auth-nick">Ник (необязательно)</label>
+            <input type="text" id="auth-nick" class="input" maxlength="30" placeholder="deyxzazz">
+          </div>
+          <button type="submit" class="btn-primary" id="auth-submit-btn">Войти</button>
+        </form>
+      </div>
+
+      <div id="account-signed-in" hidden class="auth-form">
+        <div class="setting-row">
+          <span>Вход выполнен как</span>
+          <strong id="account-email-label"></strong>
+        </div>
+        <button type="button" class="btn-ghost" id="logout-btn">Выйти</button>
+      </div>
+
+      <div class="auth-error" id="auth-error" hidden></div>
+    </div>
+  </div>
+
   <script type="module" src="script.js"></script>
-  <script>
-    (function () {
-      const root = document.documentElement;
-      const modal = document.getElementById("settings-modal");
-      const openBtn = document.getElementById("settings-btn");
-      const closeBtn = document.getElementById("close-settings-btn");
-      const themeBtns = Array.from(document.querySelectorAll(".theme-btn"));
-
-      function applyTheme(theme) {
-        const next = theme === "light" ? "light" : "amoled";
-        root.setAttribute("data-theme", next);
-        localStorage.setItem("jinedev_theme", next);
-        themeBtns.forEach((btn) => {
-          btn.classList.toggle("is-active", btn.dataset.themeValue === next);
-        });
-      }
-
-      applyTheme(localStorage.getItem("jinedev_theme") || "amoled");
-
-      openBtn.addEventListener("click", () => {
-        modal.hidden = false;
-      });
-
-      closeBtn.addEventListener("click", () => {
-        modal.hidden = true;
-      });
-
-      modal.addEventListener("click", (e) => {
-        if (e.target === modal) modal.hidden = true;
-      });
-
-      themeBtns.forEach((btn) => {
-        btn.addEventListener("click", () => applyTheme(btn.dataset.themeValue));
-      });
-    })();
-  </script>
 </body>
 </html>
