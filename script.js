@@ -3,6 +3,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -10,6 +12,7 @@ import {
   getDatabase,
   ref,
   get,
+  set,
   push,
   update,
   remove,
@@ -18,6 +21,7 @@ import {
   endAt,
   limitToLast,
   onChildAdded,
+  onValue,
   off
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
@@ -86,6 +90,16 @@ const profileAvatarLabel = document.getElementById("profile-avatar-label");
 const profileNickLabel = document.getElementById("profile-nick-label");
 const profileBioLabel = document.getElementById("profile-bio-label");
 const profileJoinedLabel = document.getElementById("profile-joined-label");
+const profileCallBtn = document.getElementById("profile-call-btn");
+
+const voicePeerSelect = document.getElementById("voice-peer-select");
+const voiceUidInput = document.getElementById("voice-uid-input");
+const voiceStatusEl = document.getElementById("voice-status");
+const callBtn = document.getElementById("call-btn");
+const acceptCallBtn = document.getElementById("accept-call-btn");
+const muteBtn = document.getElementById("mute-btn");
+const hangupBtn = document.getElementById("hangup-btn");
+const remoteAudioEl = document.getElementById("remote-audio");
 
 const ROOM_MAP = {
   "# general": "general",
@@ -99,6 +113,9 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_IMAGE_CHARS = 350000;
 const MAX_AVATAR_CHARS = 160000;
 const ADMIN_UIDS = new Set(["ВАШ_FIREBASE_UID"]);
+const RTC_CONFIG = {
+  iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+};
 
 let currentRoom = "general";
 let currentQuery = null;
@@ -107,8 +124,26 @@ let lockedNick = "";
 let lastSentAt = 0;
 let lastSentText = "";
 let cleanupDoneForUid = "";
+let activeProfileUid = "";
+let isSigningIn = false;
 const profileCache = new Map();
 const avatarListeners = new Map();
+const knownPeers = new Map();
+
+let pc = null;
+let localStream = null;
+let isMuted = false;
+let activePeerUid = "";
+let incomingCallData = null;
+let callBoxRef = null;
+let remoteCandidatesRef = null;
+let outgoingAnswerRef = null;
+let outgoingCandidatesRef = null;
+let pendingRemoteCandidates = [];
+
+function isMobileBrowser() {
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+}
 
 function applyTheme(theme) {
   const next = theme === "light" ? "light" : "amoled";
@@ -148,12 +183,12 @@ function setAvatarElement(el, avatarData, nick) {
 
 function registerAvatarElement(uid, nick, el) {
   if (!uid) return;
-  let set = avatarListeners.get(uid);
-  if (!set) {
-    set = new Set();
-    avatarListeners.set(uid, set);
+  let setEl = avatarListeners.get(uid);
+  if (!setEl) {
+    setEl = new Set();
+    avatarListeners.set(uid, setEl);
   }
-  set.add({ el, nick });
+  setEl.add({ el, nick });
 
   const cached = profileCache.get(uid);
   if (cached) {
@@ -172,11 +207,40 @@ function registerAvatarElement(uid, nick, el) {
 }
 
 function refreshAvatarsForUid(uid, avatarData, nick) {
-  const set = avatarListeners.get(uid);
-  if (!set) return;
-  set.forEach((entry) => {
+  const setEl = avatarListeners.get(uid);
+  if (!setEl) return;
+  setEl.forEach((entry) => {
     setAvatarElement(entry.el, avatarData, nick || entry.nick);
   });
+}
+
+function registerPeer(uid, nick) {
+  if (!uid || !auth.currentUser || uid === auth.currentUser.uid) return;
+  if (knownPeers.get(uid) === nick) return;
+  knownPeers.set(uid, nick || uid);
+
+  const selected = voicePeerSelect.value;
+  voicePeerSelect.innerHTML = '<option value="">Выбрать из чата...</option>';
+  knownPeers.forEach((peerNick, peerUid) => {
+    const opt = document.createElement("option");
+    opt.value = peerUid;
+    opt.textContent = `${peerNick} (${peerUid.slice(0, 6)})`;
+    voicePeerSelect.appendChild(opt);
+  });
+  if (selected && knownPeers.has(selected)) {
+    voicePeerSelect.value = selected;
+  }
+}
+
+function setVoiceStatus(text, mode = "idle") {
+  voiceStatusEl.textContent = text;
+  voiceStatusEl.classList.remove("is-ringing", "is-live");
+  if (mode === "ringing") voiceStatusEl.classList.add("is-ringing");
+  if (mode === "live") voiceStatusEl.classList.add("is-live");
+}
+
+function getTargetPeerUid() {
+  return (voiceUidInput.value || voicePeerSelect.value || "").trim();
 }
 
 function showChatNotice(text) {
@@ -198,11 +262,13 @@ function isSafeMediaUrl(value) {
 
 async function openProfile(uid, fallbackNick) {
   if (!uid) return;
+  activeProfileUid = uid;
   const startNick = fallbackNick || "user";
   setAvatarElement(profileAvatarLabel, "", startNick);
   profileNickLabel.textContent = startNick;
   profileBioLabel.textContent = "Загрузка...";
   profileJoinedLabel.textContent = "";
+  profileCallBtn.hidden = Boolean(auth.currentUser && auth.currentUser.uid === uid);
   profileModal.hidden = false;
 
   let profile = profileCache.get(uid);
@@ -234,6 +300,8 @@ function renderMessage(data) {
   const hasText = typeof data.text === "string" && data.text.length > 0;
   const hasImage = isSafeMediaUrl(data.image);
   if (!hasText && !hasImage) return;
+
+  registerPeer(data.uid, data.user);
 
   const isMine = auth.currentUser && data.uid === auth.currentUser.uid;
   const card = document.createElement("div");
@@ -308,6 +376,234 @@ function subscribeRoom(room) {
 
   onChildAdded(currentQuery, (snapshot) => {
     renderMessage(snapshot.val());
+  });
+}
+
+async function ensureMicStream() {
+  if (localStream) return localStream;
+  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  isMuted = false;
+  muteBtn.textContent = "Мик: вкл";
+  return localStream;
+}
+
+function cleanupPeerConnection() {
+  if (outgoingAnswerRef) {
+    off(outgoingAnswerRef);
+    outgoingAnswerRef = null;
+  }
+  if (outgoingCandidatesRef) {
+    off(outgoingCandidatesRef);
+    outgoingCandidatesRef = null;
+  }
+  if (remoteCandidatesRef) {
+    off(remoteCandidatesRef);
+    remoteCandidatesRef = null;
+  }
+  pendingRemoteCandidates = [];
+
+  if (pc) {
+    pc.ontrack = null;
+    pc.onicecandidate = null;
+    pc.onconnectionstatechange = null;
+    pc.close();
+    pc = null;
+  }
+  if (localStream) {
+    localStream.getTracks().forEach((t) => t.stop());
+    localStream = null;
+  }
+  remoteAudioEl.srcObject = null;
+  isMuted = false;
+  activePeerUid = "";
+  incomingCallData = null;
+
+  callBtn.disabled = false;
+  acceptCallBtn.hidden = true;
+  muteBtn.disabled = true;
+  muteBtn.textContent = "Мик: вкл";
+  hangupBtn.disabled = true;
+  setVoiceStatus("Офлайн", "idle");
+}
+
+async function hangupCall(notifyPeer = true) {
+  const me = auth.currentUser;
+  const peer = activePeerUid || (incomingCallData && incomingCallData.fromUid);
+  cleanupPeerConnection();
+
+  if (!notifyPeer || !me) return;
+  try {
+    await remove(ref(db, `calls/${me.uid}/offer`));
+    await remove(ref(db, `calls/${me.uid}/candidates/${peer || me.uid}`));
+    if (peer) {
+      await remove(ref(db, `calls/${peer}/answer`));
+      await remove(ref(db, `calls/${peer}/candidates/${me.uid}`));
+    }
+  } catch {}
+}
+
+function createPeerConnection(remoteUid) {
+  const conn = new RTCPeerConnection(RTC_CONFIG);
+
+  conn.ontrack = (event) => {
+    const [stream] = event.streams;
+    if (stream) {
+      remoteAudioEl.srcObject = stream;
+    }
+  };
+
+  conn.onicecandidate = async (event) => {
+    if (!event.candidate || !auth.currentUser || !remoteUid) return;
+    try {
+      const candRef = ref(db, `calls/${remoteUid}/candidates/${auth.currentUser.uid}`);
+      await push(candRef, event.candidate.toJSON());
+    } catch {}
+  };
+
+  conn.onconnectionstatechange = () => {
+    if (conn.connectionState === "connected") {
+      setVoiceStatus("В звонке", "live");
+    } else if (conn.connectionState === "disconnected" || conn.connectionState === "failed") {
+      hangupCall(false);
+    }
+  };
+
+  return conn;
+}
+
+async function startCallTo(targetUid) {
+  const me = auth.currentUser;
+  if (!me || !targetUid || targetUid === me.uid) {
+    setVoiceStatus("Выбери другой UID", "idle");
+    return;
+  }
+
+  await hangupCall(false);
+  activePeerUid = targetUid;
+  callBtn.disabled = true;
+  hangupBtn.disabled = false;
+  setVoiceStatus("Запрос микрофона...", "ringing");
+
+  try {
+    const stream = await ensureMicStream();
+    pc = createPeerConnection(targetUid);
+    stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    await set(ref(db, `calls/${targetUid}/offer`), {
+      fromUid: me.uid,
+      fromNick: lockedNick || "user",
+      sdp: offer.sdp,
+      type: offer.type,
+      time: Date.now()
+    });
+
+    muteBtn.disabled = false;
+    setVoiceStatus("Звоним...", "ringing");
+
+    outgoingAnswerRef = ref(db, `calls/${me.uid}/answer`);
+    onValue(outgoingAnswerRef, async (snap) => {
+      const ans = snap.val();
+      if (!ans || !pc || pc.currentRemoteDescription) return;
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription({ type: ans.type, sdp: ans.sdp }));
+        for (const cand of pendingRemoteCandidates) {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        }
+        pendingRemoteCandidates = [];
+        setVoiceStatus("Соединение...", "live");
+      } catch (err) {
+        console.error("Ошибка answer:", err);
+      }
+    });
+
+    outgoingCandidatesRef = ref(db, `calls/${me.uid}/candidates/${targetUid}`);
+    onChildAdded(outgoingCandidatesRef, async (snap) => {
+      const cand = snap.val();
+      if (!cand) return;
+      if (pc && pc.remoteDescription) {
+        await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      } else {
+        pendingRemoteCandidates.push(cand);
+      }
+    });
+  } catch (err) {
+    setVoiceStatus("Нет доступа к мику", "idle");
+    cleanupPeerConnection();
+  }
+}
+
+async function acceptIncomingCall() {
+  const me = auth.currentUser;
+  if (!me || !incomingCallData) return;
+
+  const callerUid = incomingCallData.fromUid;
+  const offerData = incomingCallData;
+  activePeerUid = callerUid;
+  acceptCallBtn.hidden = true;
+  callBtn.disabled = true;
+  hangupBtn.disabled = false;
+
+  try {
+    const stream = await ensureMicStream();
+    pc = createPeerConnection(callerUid);
+    stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+    await pc.setRemoteDescription(new RTCSessionDescription({
+      type: offerData.type,
+      sdp: offerData.sdp
+    }));
+
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+
+    await set(ref(db, `calls/${callerUid}/answer`), {
+      fromUid: me.uid,
+      sdp: answer.sdp,
+      type: answer.type,
+      time: Date.now()
+    });
+
+    for (const cand of pendingRemoteCandidates) {
+      await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+    }
+    pendingRemoteCandidates = [];
+
+    remoteCandidatesRef = ref(db, `calls/${me.uid}/candidates/${callerUid}`);
+    onChildAdded(remoteCandidatesRef, async (snap) => {
+      const cand = snap.val();
+      if (!cand) return;
+      if (pc && pc.remoteDescription) {
+        await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      } else {
+        pendingRemoteCandidates.push(cand);
+      }
+    });
+
+    muteBtn.disabled = false;
+    setVoiceStatus(`В звонке с ${offerData.fromNick || callerUid.slice(0, 6)}`, "live");
+    await remove(ref(db, `calls/${me.uid}/offer`));
+  } catch (err) {
+    setVoiceStatus("Ошибка ответа", "idle");
+    cleanupPeerConnection();
+  }
+}
+
+function subscribeIncomingCalls(uid) {
+  if (callBoxRef) off(callBoxRef);
+  callBoxRef = ref(db, `calls/${uid}/offer`);
+
+  onValue(callBoxRef, (snap) => {
+    const data = snap.val();
+    if (!data || !data.fromUid || data.fromUid === uid) return;
+    if (pc) return;
+
+    incomingCallData = data;
+    acceptCallBtn.hidden = false;
+    hangupBtn.disabled = false;
+    setVoiceStatus(`Входящий: ${data.fromNick || data.fromUid.slice(0, 6)}`, "ringing");
   });
 }
 
@@ -423,13 +719,42 @@ async function cleanupOldMessages(user) {
 
 applyTheme(localStorage.getItem("jinedev_theme") || "amoled");
 
+getRedirectResult(auth).catch((err) => {
+  if (err && err.code) {
+    gateErrorEl.textContent = err.message || "Ошибка возврата после входа через Google";
+    gateErrorEl.hidden = false;
+  }
+});
+
 googleLoginBtn.addEventListener("click", async () => {
+  if (isSigningIn) return;
+  isSigningIn = true;
+  googleLoginBtn.disabled = true;
   gateErrorEl.hidden = true;
+
   try {
+    if (isMobileBrowser()) {
+      await signInWithRedirect(auth, provider);
+      return;
+    }
     await signInWithPopup(auth, provider);
   } catch (err) {
-    gateErrorEl.textContent = err.message || "Ошибка входа через Google";
-    gateErrorEl.hidden = false;
+    const code = err && err.code ? err.code : "";
+    if (code === "auth/popup-blocked" || code === "auth/cancelled-popup-request") {
+      try {
+        await signInWithRedirect(auth, provider);
+        return;
+      } catch (redirectErr) {
+        gateErrorEl.textContent = redirectErr.message || "Ошибка входа через Google";
+        gateErrorEl.hidden = false;
+      }
+    } else {
+      gateErrorEl.textContent = err.message || "Ошибка входа через Google";
+      gateErrorEl.hidden = false;
+    }
+  } finally {
+    isSigningIn = false;
+    googleLoginBtn.disabled = false;
   }
 });
 
@@ -611,6 +936,13 @@ profileModal.addEventListener("click", (e) => {
   if (e.target === profileModal) profileModal.hidden = true;
 });
 
+profileCallBtn.addEventListener("click", () => {
+  if (!activeProfileUid) return;
+  voiceUidInput.value = activeProfileUid;
+  profileModal.hidden = true;
+  startCallTo(activeProfileUid);
+});
+
 bioForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!auth.currentUser) return;
@@ -640,12 +972,40 @@ bioForm.addEventListener("submit", async (e) => {
 
 logoutBtn.addEventListener("click", async () => {
   try {
+    await hangupCall(true);
     await signOut(auth);
     accountModal.hidden = true;
   } catch (err) {
     authErrorEl.textContent = err.message || "Ошибка выхода";
     authErrorEl.hidden = false;
   }
+});
+
+voicePeerSelect.addEventListener("change", () => {
+  if (voicePeerSelect.value) {
+    voiceUidInput.value = voicePeerSelect.value;
+  }
+});
+
+callBtn.addEventListener("click", () => {
+  startCallTo(getTargetPeerUid());
+});
+
+acceptCallBtn.addEventListener("click", () => {
+  acceptIncomingCall();
+});
+
+muteBtn.addEventListener("click", () => {
+  if (!localStream) return;
+  isMuted = !isMuted;
+  localStream.getAudioTracks().forEach((t) => {
+    t.enabled = !isMuted;
+  });
+  muteBtn.textContent = isMuted ? "Мик: выкл" : "Мик: вкл";
+});
+
+hangupBtn.addEventListener("click", () => {
+  hangupCall(true);
 });
 
 chips.forEach((chip) => {
@@ -692,12 +1052,8 @@ onAuthStateChanged(auth, async (user) => {
         provider: "google.com",
         lastLogin: Date.now()
       };
-      if (typeof existing.bio !== "string") {
-        patch.bio = "";
-      }
-      if (typeof existing.avatar !== "string") {
-        patch.avatar = "";
-      }
+      if (typeof existing.bio !== "string") patch.bio = "";
+      if (typeof existing.avatar !== "string") patch.avatar = "";
       await update(userRef, patch);
       const merged = { ...existing, ...patch };
       bioInput.value = merged.bio || "";
@@ -726,13 +1082,20 @@ onAuthStateChanged(auth, async (user) => {
     authStatusEl.textContent = lockedNick;
 
     subscribeRoom(currentRoom);
+    subscribeIncomingCalls(user.uid);
     cleanupOldMessages(user);
   } else {
     isReady = false;
     lockedNick = "";
     cleanupDoneForUid = "";
+    knownPeers.clear();
     profileCache.clear();
     avatarListeners.clear();
+    if (callBoxRef) {
+      off(callBoxRef);
+      callBoxRef = null;
+    }
+    cleanupPeerConnection();
     if (currentQuery) {
       off(currentQuery);
       currentQuery = null;
