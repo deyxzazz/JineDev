@@ -21,7 +21,10 @@ import {
   endAt,
   limitToLast,
   onChildAdded,
+  onChildChanged,
+  onChildRemoved,
   onValue,
+  onDisconnect,
   off
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
@@ -82,6 +85,8 @@ const I18N = {
     joinedLabel: "В чате с",
     profileCallBtn: "Позвонить 1 на 1",
     replyBtn: "Ответить",
+    deleteBtn: "Удалить",
+    deleteConfirm: "Удалить это сообщение?",
     replyToPrefix: "В ответ",
     photoTag: "[Фото]",
     loading: "Загрузка...",
@@ -153,6 +158,8 @@ const I18N = {
     joinedLabel: "Joined",
     profileCallBtn: "Call 1-on-1",
     replyBtn: "Reply",
+    deleteBtn: "Delete",
+    deleteConfirm: "Delete this message?",
     replyToPrefix: "Replying to",
     photoTag: "[Photo]",
     loading: "Loading...",
@@ -253,6 +260,7 @@ const ROOM_MAP = {
 };
 
 const ROOMS = Object.values(ROOM_MAP);
+const REACTIONS = ["👍", "😂", "🔥", "❤️", "😮"];
 const COOLDOWN_MS = 2000;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_TEXT_CHARS = 500;
@@ -275,9 +283,12 @@ let cleanupDoneForUid = "";
 let activeProfileUid = "";
 let isSigningIn = false;
 let activeReply = null;
+let presenceRef = null;
+let presenceListRef = null;
 const profileCache = new Map();
 const avatarListeners = new Map();
 const knownPeers = new Map();
+const onlineUsers = new Set();
 
 let pc = null;
 let localStream = null;
@@ -319,6 +330,10 @@ function applyLanguage(lang) {
   document.querySelectorAll(".reply-btn").forEach((btn) => {
     btn.textContent = t("replyBtn");
   });
+  document.querySelectorAll(".delete-btn").forEach((btn) => {
+    btn.textContent = t("deleteBtn");
+  });
+  updatePeerSelectLabels();
 
   if (activeReply) {
     replyBarTitleEl.textContent = `${t("replyToPrefix")} ${activeReply.user}`;
@@ -402,22 +417,47 @@ function refreshAvatarsForUid(uid, avatarData, nick) {
   });
 }
 
-function registerPeer(uid, nick) {
-  if (!uid || !auth.currentUser || uid === auth.currentUser.uid) return;
-  if (knownPeers.get(uid) === nick) return;
-  knownPeers.set(uid, nick || uid);
-
+function updatePeerSelectLabels() {
   const selected = voicePeerSelect.value;
   voicePeerSelect.innerHTML = `<option value="">${t("voiceSelectDefault")}</option>`;
   knownPeers.forEach((peerNick, peerUid) => {
     const opt = document.createElement("option");
     opt.value = peerUid;
-    opt.textContent = `${peerNick} (${peerUid.slice(0, 6)})`;
+    const status = onlineUsers.has(peerUid) ? "● " : "○ ";
+    opt.textContent = `${status}${peerNick} (${peerUid.slice(0, 6)})`;
     voicePeerSelect.appendChild(opt);
   });
   if (selected && knownPeers.has(selected)) {
     voicePeerSelect.value = selected;
   }
+}
+
+function registerPeer(uid, nick) {
+  if (!uid || !auth.currentUser || uid === auth.currentUser.uid) return;
+  if (knownPeers.get(uid) === nick) return;
+  knownPeers.set(uid, nick || uid);
+  updatePeerSelectLabels();
+}
+
+function subscribePresence(uid) {
+  if (presenceListRef) off(presenceListRef);
+  presenceRef = ref(db, `presence/${uid}`);
+  set(presenceRef, true);
+  onDisconnect(presenceRef).remove();
+
+  presenceListRef = ref(db, "presence");
+  onValue(presenceListRef, (snap) => {
+    onlineUsers.clear();
+    if (snap.exists()) {
+      snap.forEach((child) => {
+        if (child.val() === true) onlineUsers.add(child.key);
+      });
+    }
+    updatePeerSelectLabels();
+    document.querySelectorAll(".online-dot[data-uid]").forEach((dot) => {
+      dot.classList.toggle("is-offline", !onlineUsers.has(dot.dataset.uid));
+    });
+  });
 }
 
 function setVoiceStatus(text, mode = "idle") {
@@ -506,6 +546,43 @@ async function openProfile(uid, fallbackNick) {
   }
 }
 
+function renderReactionsRow(card, msgId, reactionsObj) {
+  let row = card.querySelector(".reactions-row");
+  if (!row) {
+    row = document.createElement("div");
+    row.className = "reactions-row";
+    card.appendChild(row);
+  }
+  row.innerHTML = "";
+  const myUid = auth.currentUser ? auth.currentUser.uid : "";
+  const reactions = reactionsObj || {};
+
+  REACTIONS.forEach((emoji) => {
+    const usersMap = reactions[emoji] || {};
+    const count = Object.keys(usersMap).length;
+    const iReacted = Boolean(myUid && usersMap[myUid]);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "reaction-btn" + (iReacted ? " is-active" : "");
+    btn.textContent = count > 0 ? `${emoji} ${count}` : emoji;
+    btn.addEventListener("click", async () => {
+      if (!auth.currentUser || !msgId) return;
+      const reactRef = ref(db, `messages/${currentRoom}/${msgId}/reactions/${emoji}/${auth.currentUser.uid}`);
+      try {
+        if (iReacted) {
+          await remove(reactRef);
+        } else {
+          await set(reactRef, true);
+        }
+      } catch (err) {
+        console.error("Reaction error:", err);
+      }
+    });
+    row.appendChild(btn);
+  });
+}
+
 function renderMessage(data, msgId = "") {
   if (!data) return;
   const hasText = typeof data.text === "string" && data.text.length > 0;
@@ -517,6 +594,7 @@ function renderMessage(data, msgId = "") {
   const isMine = auth.currentUser && data.uid === auth.currentUser.uid;
   const card = document.createElement("div");
   card.className = "message" + (isMine ? " mine" : "");
+  card.dataset.msgId = msgId;
 
   const meta = document.createElement("div");
   meta.className = "message-meta";
@@ -538,8 +616,13 @@ function renderMessage(data, msgId = "") {
   userBtn.textContent = data.user || "user";
   userBtn.addEventListener("click", () => openProfile(data.uid, data.user));
 
+  const onlineDot = document.createElement("span");
+  onlineDot.className = "online-dot" + (onlineUsers.has(data.uid) ? "" : " is-offline");
+  onlineDot.dataset.uid = data.uid || "";
+
   authorWrap.appendChild(avatar);
   authorWrap.appendChild(userBtn);
+  authorWrap.appendChild(onlineDot);
 
   const metaRight = document.createElement("div");
   metaRight.className = "message-meta-right";
@@ -550,6 +633,24 @@ function renderMessage(data, msgId = "") {
   replyBtn.textContent = t("replyBtn");
   replyBtn.addEventListener("click", () => setReplyTarget(msgId, data));
 
+  metaRight.appendChild(replyBtn);
+
+  if (isMine && msgId) {
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "delete-btn";
+    delBtn.textContent = t("deleteBtn");
+    delBtn.addEventListener("click", async () => {
+      if (!confirm(t("deleteConfirm"))) return;
+      try {
+        await remove(ref(db, `messages/${currentRoom}/${msgId}`));
+      } catch (err) {
+        console.error("Delete error:", err);
+      }
+    });
+    metaRight.appendChild(delBtn);
+  }
+
   const timeSpan = document.createElement("span");
   if (data.time) {
     timeSpan.textContent = new Date(data.time).toLocaleTimeString([], {
@@ -558,7 +659,6 @@ function renderMessage(data, msgId = "") {
     });
   }
 
-  metaRight.appendChild(replyBtn);
   metaRight.appendChild(timeSpan);
 
   meta.appendChild(authorWrap);
@@ -592,6 +692,10 @@ function renderMessage(data, msgId = "") {
     card.appendChild(img);
   }
 
+  if (msgId) {
+    renderReactionsRow(card, msgId, data.reactions);
+  }
+
   messagesEl.appendChild(card);
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
@@ -611,6 +715,20 @@ function subscribeRoom(room) {
 
   onChildAdded(currentQuery, (snapshot) => {
     renderMessage(snapshot.val(), snapshot.key);
+  });
+
+  onChildChanged(currentQuery, (snapshot) => {
+    const id = snapshot.key;
+    const data = snapshot.val();
+    const card = messagesEl.querySelector(`[data-msg-id="${id}"]`);
+    if (card && data) {
+      renderReactionsRow(card, id, data.reactions);
+    }
+  });
+
+  onChildRemoved(currentQuery, (snapshot) => {
+    const card = messagesEl.querySelector(`[data-msg-id="${snapshot.key}"]`);
+    if (card) card.remove();
   });
 }
 
@@ -1216,6 +1334,9 @@ bioForm.addEventListener("submit", async (e) => {
 logoutBtn.addEventListener("click", async () => {
   try {
     await hangupCall(true);
+    if (auth.currentUser) {
+      await remove(ref(db, `presence/${auth.currentUser.uid}`)).catch(() => {});
+    }
     await signOut(auth);
     accountModal.hidden = true;
   } catch (err) {
@@ -1325,6 +1446,7 @@ onAuthStateChanged(auth, async (user) => {
     authStatusEl.textContent = lockedNick;
 
     subscribeRoom(currentRoom);
+    subscribePresence(user.uid);
     subscribeIncomingCalls(user.uid);
     cleanupOldMessages(user);
   } else {
@@ -1332,9 +1454,14 @@ onAuthStateChanged(auth, async (user) => {
     lockedNick = "";
     cleanupDoneForUid = "";
     knownPeers.clear();
+    onlineUsers.clear();
     profileCache.clear();
     avatarListeners.clear();
     clearReplyTarget();
+    if (presenceListRef) {
+      off(presenceListRef);
+      presenceListRef = null;
+    }
     if (callBoxRef) {
       off(callBoxRef);
       callBoxRef = null;
